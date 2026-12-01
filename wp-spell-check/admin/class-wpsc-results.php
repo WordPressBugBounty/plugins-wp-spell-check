@@ -648,11 +648,20 @@ class Wpscx_Table extends WP_List_Table {
 		}
 
 		function usort_empty_reorder( $a, $b ) {
-			$orderby = ( ! empty( $orderby ) ) ? $orderby : 'word';
-			$order   = ( ! empty( $order ) ) ? $order : 'asc';
-
-			$result = strcmp( $a[ $orderby ], $b[ $orderby ] );
-			return ( 'asc' === $order ) ? $result : -$result;
+			/*
+			 * @since 12.5
+			 * Why: every empty row has word = 'Empty Field', so the old sort did nothing.
+			 * Sort by page name, then page id, then page type so all empty fields
+			 * of the same page / media file / tag appear together.
+			 */
+			$result = strcasecmp( $a['page_name'], $b['page_name'] );
+			if ( 0 === $result ) {
+				$result = (int) $a['page_id'] - (int) $b['page_id'];
+			}
+			if ( 0 === $result ) {
+				$result = strcasecmp( $a['page_type'], $b['page_type'] );
+			}
+			return $result;
 		}
 		usort( $data, 'usort_empty_reorder' );
 
@@ -880,15 +889,16 @@ function wpscx_admin_render() {
 
 	}
 
-	if ( isset( $_GET['ignore_word'] ) ) {
-		if ( isset( $_GET['_wpnonce_ignore_word'] ) ) {
-			check_admin_referer( 'wpsc-ignore-word', '_wpnonce_ignore_word' );
+	if ( isset( $_GET['ignore_word'] ) && '' !== $_GET['ignore_word'] ) {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified with wp_verify_nonce(); not sanitized before verify.
+		if ( ! isset( $_GET['_wpnonce_ignore_word'] ) || ! wp_verify_nonce( wp_unslash( $_GET['_wpnonce_ignore_word'] ), 'wpsc-ignore-word' ) ) {
+			check_admin_referer( 'wpsc-update-words', '_wpnonce_update_words' );
 		}
-		if ( '' !== $_GET['ignore_word'] && ! isset( $_GET['wpsc-scan-tab'] ) ) {
+		if ( ! isset( $_GET['wpsc-scan-tab'] ) ) {
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Unslashed and sanitized before use (wp_unslash + sanitize_text_field).
 			$ignore_ids     = is_array( $_GET['ignore_word'] ) ? array_map( 'sanitize_text_field', array_map( 'wp_unslash', $_GET['ignore_word'] ) ) : array( sanitize_text_field( wp_unslash( $_GET['ignore_word'] ) ) );
 			$ignore_message = $utils->ignore_word( $ignore_ids );
-		} elseif ( '' !== $_GET['ignore_word'] && isset( $_GET['wpsc-scan-tab'] ) ) {
+		} else {
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Unslashed and sanitized before use (wp_unslash + sanitize_text_field).
 			$ignore_ids     = is_array( $_GET['ignore_word'] ) ? array_map( 'sanitize_text_field', array_map( 'wp_unslash', $_GET['ignore_word'] ) ) : array( sanitize_text_field( wp_unslash( $_GET['ignore_word'] ) ) );
 			$ignore_message = $utils->ignore_word_empty( $ignore_ids );
@@ -896,8 +906,9 @@ function wpscx_admin_render() {
 	}
 
 	if ( isset( $_GET['add_word'] ) && '' !== $_GET['add_word'] ) {
-		if ( isset( $_GET['_wpnonce_add_word'] ) ) {
-			check_admin_referer( 'wpsc-add-word', '_wpnonce_add_word' );
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified with wp_verify_nonce(); not sanitized before verify.
+		if ( ! isset( $_GET['_wpnonce_add_word'] ) || ! wp_verify_nonce( wp_unslash( $_GET['_wpnonce_add_word'] ), 'wpsc-add-word' ) ) {
+			check_admin_referer( 'wpsc-update-words', '_wpnonce_update_words' );
 		}
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Unslashed and sanitized before use (wp_unslash + sanitize_text_field).
 		$add_ids      = is_array( $_GET['add_word'] ) ? array_map( 'sanitize_text_field', array_map( 'wp_unslash', $_GET['add_word'] ) ) : array( sanitize_text_field( wp_unslash( $_GET['add_word'] ) ) );
@@ -905,9 +916,7 @@ function wpscx_admin_render() {
 	}
 
 	if ( isset( $_GET['old_words'] ) ) {
-		if ( isset( $_GET['_wpnonce_update_words'] ) ) {
-			check_admin_referer( 'wpsc-update-words', '_wpnonce_update_words' );
-		}
+		check_admin_referer( 'wpsc-update-words', '_wpnonce_update_words' );
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Unslashed and sanitized before use (wp_unslash + sanitize_text_field).
 		$get_old_words = is_array( $_GET['old_words'] ) ? array_map( 'sanitize_text_field', array_map( 'wp_unslash', $_GET['old_words'] ) ) : array( sanitize_text_field( wp_unslash( $_GET['old_words'] ) ) );
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Unslashed and sanitized before use (wp_unslash + sanitize_text_field).
@@ -1335,20 +1344,16 @@ function wpscx_admin_render() {
 				<div class="wpsc-mesage-container" style="width: 74%;">
 					<?php
 					if ( isset( $ignore_message[0] ) ) {
-						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output is safe: $ignore_message from ignore_word() returns hardcoded message templates, already escaped with esc_html()
-						echo '<div class="wpsc-notice-success"><span class="wpsc-message">' . htmlspecialchars_decode( esc_html( $ignore_message[0] ) ) . '</span></div>';
+						echo '<div class="wpsc-notice-success"><span class="wpsc-message">' . wp_kses_post( $ignore_message[0] ) . '</span></div>';
 					}
 					if ( isset( $dict_message[0] ) ) {
-						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output is safe: $dict_message from add_to_dictionary() returns hardcoded message templates, already escaped with esc_html()
-						echo '<div class="wpsc-notice-success"><span class="wpsc-message">' . htmlspecialchars_decode( esc_html( $dict_message[0] ) ) . '</span></div>';
+						echo '<div class="wpsc-notice-success"><span class="wpsc-message">' . wp_kses_post( $dict_message[0] ) . '</span></div>';
 					}
 					if ( '' !== $message ) {
-						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output is safe: $message contains hardcoded strings, already escaped with esc_html()
-						echo '<div class="wpsc-notice-success"><span class="wpsc-message">' . htmlspecialchars_decode( esc_html( $message ) ) . '</span></div>';
+						echo '<div class="wpsc-notice-success"><span class="wpsc-message">' . wp_kses_post( $message ) . '</span></div>';
 					}
 					if ( '' !== $mass_edit_message ) {
-						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output is safe: $mass_edit_message contains hardcoded strings, already escaped with esc_html()
-						echo '<div class="wpsc-notice-success"><span class="wpsc-message">' . htmlspecialchars_decode( esc_html( $mass_edit_message ) ) . '</span></div>';
+						echo '<div class="wpsc-notice-success"><span class="wpsc-message">' . wp_kses_post( $mass_edit_message ) . '</span></div>';
 					}
 					?>
 				</div>

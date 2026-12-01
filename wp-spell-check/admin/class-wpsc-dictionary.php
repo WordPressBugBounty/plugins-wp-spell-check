@@ -284,9 +284,7 @@ function wpscx_dictionary_render() {
 		}
 	}
 	if ( '' !== $updated_word && '' !== $old_word ) {
-		if ( isset( $_GET['_wpnonce_update_dict'] ) ) {
-			check_admin_referer( 'wpsc-update-dict', '_wpnonce_update_dict' );
-		}
+		check_admin_referer( 'wpsc-update-dict', '_wpnonce_update_dict' );
 		$message = $dictionary->update_word( $old_word, $updated_word );
 	}
 

@@ -871,8 +871,7 @@ function wpscx_render_options() {
 					?>
 		<?php
 		if ( '' !== $message ) {
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output is safe: $message contains hardcoded strings, already escaped with esc_html()
-			echo "<div class='wpsc-notice-success'><span class='wpsc-message'>" . htmlspecialchars_decode( esc_html( $message ) ) . '</span></div>';}
+			echo "<div class='wpsc-notice-success'><span class='wpsc-message'>" . wp_kses_post( $message ) . '</span></div>';}
 		?>
 			<div class="wpsc-scan-nav-bar" style="width: 75%;">
 				<a href="#general-options" id="wpsc-general-options" 

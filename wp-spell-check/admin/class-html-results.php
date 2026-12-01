@@ -496,8 +496,7 @@ function wphcx_admin_render() {
 				</form>
 				<?php
 			} else {
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output is safe: $pro_error_msg contains hardcoded HTML string, already escaped with esc_html()
-				echo htmlspecialchars_decode( esc_html( $pro_error_msg ) );
+				echo wp_kses_post( $pro_error_msg );
 			}
 			?>
 			<h3><a href="https://www.wpspellcheck.com/pricing/?utm_source=baseplugin&utm_campaign=upgradeBroken_code&utm_medium=bc_scan"
