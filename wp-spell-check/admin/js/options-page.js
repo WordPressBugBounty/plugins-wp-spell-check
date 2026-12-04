@@ -46,4 +46,24 @@
 			);
 		}
 	}
+
+	function isValidEmail(value) {
+		if (!value || typeof value !== "string") {
+			return false;
+		}
+		// Lightweight check; server uses is_email().
+		return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+	}
+
+	var emailInput = document.getElementById("wpsc-email-address");
+	var testEmailButton = document.getElementById("test-email");
+
+	if (emailInput && testEmailButton && !emailInput.disabled) {
+		var syncTestButton = function () {
+			testEmailButton.disabled = !isValidEmail(emailInput.value);
+		};
+		syncTestButton();
+		emailInput.addEventListener("input", syncTestButton);
+		emailInput.addEventListener("change", syncTestButton);
+	}
 })();

@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Plugin Name: WP Spell Check
  * Description: The fastest proofreading plugin that allows you to find & fix spelling errors, grammar errors, broken HTML & shortcodes and SEO opportunities to create a professional image and take your site to the next level.
- * Version: 12.6
+ * Version: 12.7
  * Author: WP Spell Check
  * Author URI: https://www.wpspellcheck.com
  * License: GPLv2 or later
@@ -249,7 +249,7 @@ function wpscx_set_global_vars() {
 	global $wpsc_version;
 	global $wpsc_globals_loaded;
 
-	$wpsc_version = '12.6';
+	$wpsc_version = '12.7';
 
 	// Return early if globals are already loaded to prevent duplicate queries
 	if ( isset( $wpsc_globals_loaded ) && $wpsc_globals_loaded === true ) {
@@ -423,20 +423,14 @@ function wpscx_uninstall_page() {
  * @return bool
  */
 function wpscx_should_register_cron_schedule() {
-	static $result = null;
-	if ( $result !== null ) {
-		return $result;
-	}
 	if ( ! function_exists( 'is_plugin_active' ) ) {
 		require_once ABSPATH . 'wp-admin/includes/plugin.php';
 	}
 	if ( ! is_plugin_active( 'wp-spell-check-pro/wpspellcheckpro.php' ) ) {
-		$result = false;
 		return false;
 	}
 	global $wpscx_ent_included;
 	if ( empty( $wpscx_ent_included ) ) {
-		$result = false;
 		return false;
 	}
 	global $wpdb;
@@ -444,13 +438,11 @@ function wpscx_should_register_cron_schedule() {
 	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name from prefix; option_name is literal.
 	$email = $wpdb->get_var( "SELECT option_value FROM {$table} WHERE option_name = 'email' LIMIT 1" );
 	if ( $email !== 'true' ) {
-		$result = false;
 		return false;
 	}
 	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name from prefix; option_name is literal.
 	$email_address = $wpdb->get_var( "SELECT option_value FROM {$table} WHERE option_name = 'email_address' LIMIT 1" );
-	$result = ( is_string( $email_address ) && trim( $email_address ) !== '' );
-	return $result;
+	return ( is_string( $email_address ) && trim( $email_address ) !== '' );
 }
 
 function wpscx_cron_add_custom( $schedules ) {
@@ -530,9 +522,7 @@ add_action(
 		if ( ! is_admin() && ! ( defined( 'DOING_CRON' ) && DOING_CRON ) ) {
 			return;
 		}
-		if ( ! wpscx_should_register_cron_schedule() ) {
-			return;
-		}
+		// Always hook; wpscx_cron_add_custom adds the wpsc interval only when email options qualify.
 		add_filter( 'cron_schedules', 'wpscx_cron_add_custom' );
 	},
 	20

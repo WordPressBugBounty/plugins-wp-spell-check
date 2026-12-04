@@ -205,3 +205,10 @@
   margin-bottom: 15px;
   text-align: center;
 }
+
+/* Report an issue – bottom of sidebar */
+.wpsc-sidebar-report-issue {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 14px;
+}

@@ -225,19 +225,29 @@ span.wpsc-mass-edit {
   background: linear-gradient(180deg, #58d68d 0%, #27ae60 100%) !important;
 }
 
-/* Options page - Send Test button text always white (overrides WP disabled gray) */
-.wpsc-options-page #test-email,
-.wpsc-options-page input[name="test-email"] {
+/* Options page - Send Test button text always white when enabled */
+.wpsc-options-page #test-email:not(:disabled),
+.wpsc-options-page input[name="test-email"]:not(:disabled) {
   color: #fff !important;
 }
 
 /* Options page - Send Test, Export, Import buttons: blue gradient (same style as other primary buttons) */
-.wpsc-options-page #test-email,
+.wpsc-options-page #test-email:not(:disabled),
+.wpsc-options-page input[name="test-email"]:not(:disabled),
 .wpsc-options-page input.wpsc-export-data.button-primary,
 .wpsc-options-page #wpsc-import-button {
   background: linear-gradient(180deg, #5dade2 0%, #2980b9 100%) !important;
   border-color: #2980b9 !important;
   color: #fff !important;
+}
+
+/* Options page - Send Test disabled (matches other inactive plugin buttons) */
+.wpsc-options-page #test-email:disabled,
+.wpsc-options-page input[name="test-email"]:disabled {
+  background: var(--wpsc-btn-disabled-bg) !important;
+  border-color: #646970 !important;
+  color: #fff !important;
+  cursor: not-allowed !important;
 }
 
 /* Zebra striping - all plugin wp-list-tables (Options, Spell, SEO, Grammar, Dictionary, Ignore) */
@@ -645,6 +655,14 @@ input.edit-seo-desc {
 td {
   padding-left: 25px !important;
   max-width: 755px;
+}
+
+.wpsc-options-page .wpsc-notice-success .wpsc-message h3,
+.wpsc-options-page .wpsc-notice-success .wpsc-message p {
+  color: var(--wpsc-msg-success);
+  font-size: 16px;
+  font-weight: bold;
+  margin: 0;
 }
 
 .wpsc-message h3 {

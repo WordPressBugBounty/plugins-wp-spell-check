@@ -87,7 +87,8 @@ function wpscx_render_options() {
 	wp_enqueue_style( 'wpsc-sidebar', plugin_dir_url( __DIR__ ) . 'css/wpsc-sidebar.css' );
 	wp_enqueue_style( 'wpsc-sidebar-inline', plugin_dir_url( __DIR__ ) . 'admin/css/sidebar-inline.css', array( 'wpsc-sidebar' ) );
 
-	$message = '';
+	$message       = '';
+	$message_error = '';
 	if ( isset( $_POST['uninstall'] ) && 'Clean up Database and Deactivate Plugin' === $_POST['uninstall'] ) {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( 'You do not have permission to uninstall the plugin.', 403 );
@@ -465,14 +466,20 @@ function wpscx_render_options() {
 			// This handles stale nonces from browser cache while maintaining security via referer check
 		}
 
-		$message = "<h3 style='color: rgb(0, 115, 0);'>Options Updated</h3>";
-		if ( 'email' === $_POST['email'] ) {
+		$message               = __( 'Options Updated', 'wp-spell-check' );
+		$posted_email_address  = isset( $_POST['email_address'] ) ? sanitize_email( wp_unslash( $_POST['email_address'] ) ) : '';
+		if ( isset( $_POST['email_address'] ) ) {
+			$wpdb->update( $table_name, array( 'option_value' => $posted_email_address ), array( 'option_name' => 'email_address' ) );
+		}
+		if ( 'email' === $_POST['email'] && is_email( $posted_email_address ) ) {
 			$wpdb->update( $table_name, array( 'option_value' => 'true' ), array( 'option_name' => 'email' ) );
 		} else {
 			$wpdb->update( $table_name, array( 'option_value' => 'false' ), array( 'option_name' => 'email' ) );
+			if ( 'email' === $_POST['email'] && ! is_email( $posted_email_address ) ) {
+				/* translators: Shown when user tries to enable Send Email Reports without a valid address. */
+				$message_error = __( 'Send Email Reports could not be turned on. The email address is missing or not valid. Enter a valid email address.', 'wp-spell-check' );
+			}
 		}
-		if ( isset( $_POST['email_address'] ) ) {
-			$wpdb->update( $table_name, array( 'option_value' => sanitize_email( wp_unslash( $_POST['email_address'] ) ) ), array( 'option_name' => 'email_address' ) ); }
 		if ( 'ignore-caps' === $_POST['ignore-caps'] ) {
 			$wpdb->update( $table_name, array( 'option_value' => 'true' ), array( 'option_name' => 'ignore_caps' ) );
 		} else {
@@ -748,6 +755,7 @@ function wpscx_render_options() {
 
 		$user_id = get_current_user_id();
 		update_user_meta( $user_id, 'wpsc_usedyslexic', sanitize_text_field( wp_unslash( $_POST['wpsc_usedyslexic'] ) ) );
+
 	}
 
 	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string
@@ -847,10 +855,16 @@ function wpscx_render_options() {
 			// Referer is valid - allow the request
 			// This handles stale nonces from browser cache while maintaining security via referer check
 		}
-		$wpdb->update( $table_name, array( 'option_value' => sanitize_email( wp_unslash( $_POST['email_address'] ) ) ), array( 'option_name' => 'email_address' ) );
-			$emailer   = new Wpscx_Email();
-		$message       = $emailer->send_test_email();
-		$email_address = sanitize_email( wp_unslash( $_POST['email_address'] ) );
+		$posted_email_address = isset( $_POST['email_address'] ) ? sanitize_email( wp_unslash( $_POST['email_address'] ) ) : '';
+		if ( ! is_email( $posted_email_address ) ) {
+			/* translators: Shown when Send Test is clicked without a valid email address. */
+			$message_error = __( 'Please enter a valid email address before sending a test.', 'wp-spell-check' );
+		} else {
+			$wpdb->update( $table_name, array( 'option_value' => $posted_email_address ), array( 'option_name' => 'email_address' ) );
+			$emailer       = new Wpscx_Email();
+			$message       = $emailer->send_test_email();
+			$email_address = $posted_email_address;
+		}
 	}
 
 	wp_enqueue_script( 'options-nav', plugin_dir_url( __FILE__ ) . 'options-nav.js' );
@@ -871,7 +885,15 @@ function wpscx_render_options() {
 					?>
 		<?php
 		if ( '' !== $message ) {
-			echo "<div class='wpsc-notice-success'><span class='wpsc-message'>" . wp_kses_post( $message ) . '</span></div>';}
+			if ( $message === wp_strip_all_tags( $message ) ) {
+				echo "<div class='wpsc-notice-success'>" . esc_html( $message ) . '</div>';
+			} else {
+				echo "<div class='wpsc-notice-success'><span class='wpsc-message'>" . wp_kses_post( $message ) . '</span></div>';
+			}
+		}
+		if ( '' !== $message_error ) {
+			echo "<div class='wpsc-notice-error'>" . esc_html( $message_error ) . '</div>';
+		}
 		?>
 			<div class="wpsc-scan-nav-bar" style="width: 75%;">
 				<a href="#general-options" id="wpsc-general-options" 
@@ -917,10 +939,18 @@ function wpscx_render_options() {
 							<div style="width: 75%; float: left;">
 			<table class="form-table wpsc-general-options-table wpsc-options-card" style="display: block; padding-top: 20px;" role="presentation"><tbody>
 							<?php
-							if ( ! $wpscx_ent_included ) {
+							if ( ! $wpscx_ent_included && ! is_plugin_active( WPSCX_PRO_LOC ) ) {
 								?>
 								<tr><td>You're using WP Spell Check Base Version - no API key needed! <br><br>To unlock Pro features, <a target="_blank" href="https://www.wpspellcheck.com/pricing/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=spellcheck_options&utm_content=<?php echo esc_attr( $wpsc_version ); ?>">Click here</a> to upgrade</td></tr><?php } ?>
-								<tr><td style="padding-top: 30px; width: 755px;"><label for="wpsc-api-key" style="display: inline-block; margin-bottom: 6px;">Already Upgraded? Simply enter your API key in the box below<br>and make sure to install and activate the Pro plugin as well!</label><br /><input type="text" id="wpsc-api-key" name="api_key" value="<?php echo esc_attr( $api_key ); ?>" placeholder="Paste your API key here"></td>
+								<tr><td style="padding-top: 30px; width: 755px;"><label for="wpsc-api-key" style="display: inline-block; margin-bottom: 6px;"><?php
+								if ( $wpscx_key_valid ) {
+									esc_html_e( 'API key', 'wp-spell-check' );
+								} elseif ( ! is_plugin_active( WPSCX_PRO_LOC ) ) {
+									esc_html_e( 'Enter your API key, then install and activate WP Spell Check Pro.', 'wp-spell-check' );
+								} else {
+									esc_html_e( 'Enter your API key to unlock Pro features.', 'wp-spell-check' );
+								}
+								?></label><br /><input type="text" id="wpsc-api-key" name="api_key" value="<?php echo esc_attr( $api_key ); ?>" placeholder="<?php echo esc_attr__( 'Paste your API key here', 'wp-spell-check' ); ?>"></td>
 				<td style="padding-top: 30px;"><label style="display: inline-block; margin-bottom: 6px;">Language</label><br /><select style="display: inline-block; width: 140px; height: 27px; margin-top: 1px;" name="language_setting">
 <option value="en_CA" 
 	<?php
@@ -993,7 +1023,7 @@ function wpscx_render_options() {
 				if ( ! $wpscx_ent_included ) {
 									echo 'disabled';}
 				?>
->Send Email Reports</span><br /><input type="text" name="email_address" value="<?php echo esc_attr( $email_address ); ?>" 
+>Send Email Reports</span><br /><input type="text" id="wpsc-email-address" name="email_address" value="<?php echo esc_attr( $email_address ); ?>" 
 																							<?php
 																							if ( ! $wpscx_ent_included ) {
 																												echo 'disabled';}
@@ -1002,7 +1032,7 @@ function wpscx_render_options() {
 				<input type="hidden" name="action" value="check">
 		<input type="submit" name="test-email" id="test-email" class="button button-primary" value="Send Test" 
 		<?php
-		if ( ! $wpscx_ent_included ) {
+		if ( ! $wpscx_ent_included || ! is_email( $email_address ) ) {
 			echo 'disabled';}
 		?>
 		>
@@ -1049,7 +1079,7 @@ function wpscx_render_options() {
 				<?php if ( true !== is_plugin_active( 'wp-mail-smtp/wp_mail_smtp.php' ) ) { ?>
 					<tr><td colspan="2">To ensure emails are delivered, try using <a target="_blank" href="https://en-ca.wordpress.org/plugins/wp-mail-smtp/">WP Mail SMTP</a></td></tr>
 				<?php } ?>
-				<?php if ( '' === $email_address && 'true' === $email ) { ?>
+				<?php if ( 'true' === $email && ! is_email( $email_address ) ) { ?>
 					<tr><td colspan="2">An email address must be entered in order to receive email alerts</td></tr>
 				<?php } ?>
 								<tr><td colspan="2"><hr style="width: 50%;"></td></tr>
