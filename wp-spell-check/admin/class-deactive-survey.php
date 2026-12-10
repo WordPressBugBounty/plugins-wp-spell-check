@@ -47,8 +47,6 @@ class WpscxDeactivation {
 				var popup = $('#wpsc_survey_modal');
 				var wpsc_form = popup.find('form');
 				var isOpen = false;
-				var zapierURL = 'https://hooks.zapier.com/hooks/catch/2309605/3g2tsue/';
-
 				//Bring up survey when attempting to deactivate plugin
 				link.on('click', function (event) {
 					event.preventDefault();
@@ -81,6 +79,7 @@ class WpscxDeactivation {
 					}
 
 					var form_data = {
+						submitted_at: new Date().toISOString(),
 						reason: wpsc_form.find('.selected input[type=radio]').val(),
 						details: wpsc_form.find('.selected input[type=text]').val(),
 						site: '<?php echo esc_url( home_url() ); ?>',
@@ -101,13 +100,7 @@ class WpscxDeactivation {
 					if ($('input[name=contact]:checked').val() == 'Yes') { window.open("https://www.wpspellcheck.com/report-an-issue?utm_source=baseplugin&utm_campaign=plugindeac&utm_content=<?php echo esc_js( $wpsc_version ); ?>", "_blank"); }
 					if ($('input[name=opt]:checked').val() == "Don't know what it does") { window.open("https://www.wpspellcheck.com/support?utm_source=baseplugin&utm_campaign=plugindeac&utm_content=<?php echo esc_js( $wpsc_version ); ?>", "_blank"); }
 
-					//Submit the form data to the Zapier webhook
-					fetch(zapierURL, {
-						method: 'POST',
-						body: JSON.stringify(form_data),
-					}).catch(function () {
-						// Silently handle fetch errors (Zapier webhook failures shouldn't block deactivation)
-					});
+					// deactivate.php emails support and forwards the same data to Make.com (Google Sheet).
 
 					//Submit the form as normal
 					submit.always(function () {

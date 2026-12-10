@@ -1075,7 +1075,7 @@ function wpscx_render_options() {
 		echo "selected='selected'";}
 	?>
 >Day(s)</option>
-</select><span class="wpsc-mouseover-button-freq" style="border-radius: 29px; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;">?</span><span class="wpsc-mouseover-text-freq"><span style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;"> Scheduled Scans</span><span style="padding: 0 10px; display: block;">For scans twice a day, set to 12 hours.<br>For scans once per week, set to 7 days.<br>For scans once per month, set to 30 days.</span></span></td></tr>
+</select><span class="wpsc-mouseover-button-freq" style="border-radius: 29px; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;">?</span><span class="wpsc-mouseover-text-freq"><span style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;"> Scheduled Scans</span><span style="padding: 0 10px; display: block;">For scans once per week, set to 7 days.<br>For scans once per month, set to 30 days.</span></span></td></tr>
 				<?php if ( true !== is_plugin_active( 'wp-mail-smtp/wp_mail_smtp.php' ) ) { ?>
 					<tr><td colspan="2">To ensure emails are delivered, try using <a target="_blank" href="https://en-ca.wordpress.org/plugins/wp-mail-smtp/">WP Mail SMTP</a></td></tr>
 				<?php } ?>

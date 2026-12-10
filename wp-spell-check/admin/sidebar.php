@@ -55,6 +55,6 @@ endif;
 <hr>
 */ ?>
 <div class="wpsc-sidebar-report-issue">
-	<a href="<?php echo esc_url( 'https://www.wpspellcheck.com/report-an-issue/' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Report an issue', 'wp-spell-check' ); ?></a>
+	<a href="<?php echo esc_url( 'https://www.wpspellcheck.com/report-an-issue/' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Send Feedback', 'wp-spell-check' ); ?></a>
 </div>
 			</div>
