@@ -98,6 +98,24 @@
 	color: var(--wpsc-promo-muted);
 }
 
+.wpsc-promo-notice__text-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px 24px;
+}
+
+.wpsc-promo-notice__text-row .wpsc-promo-notice__text {
+	margin: 0;
+	flex: 0 1 auto;
+}
+
+.wpsc-promo-notice__text-row .wpsc-promo-notice__actions {
+	width: auto;
+	margin: 0;
+	flex-shrink: 0;
+}
+
 .wpsc-promo-notice__actions {
 	display: flex;
 	flex-wrap: wrap;
@@ -120,15 +138,18 @@
 		justify-content: flex-end;
 	}
 
-	/* Pro upgrade: copy + buttons on one row, vertically centered, with a tab’s space after text. */
-	.wpsc-promo-notice--upgrade .wpsc-promo-notice__inner {
+	/* Pro upgrade / API key & similar warnings: copy + buttons on one row beside the text. */
+	.wpsc-promo-notice--upgrade .wpsc-promo-notice__inner,
+	.wpsc-promo-notice--warning .wpsc-promo-notice__inner {
 		align-items: center;
 	}
-	.wpsc-promo-notice--upgrade .wpsc-promo-notice__body {
+	.wpsc-promo-notice--upgrade .wpsc-promo-notice__body,
+	.wpsc-promo-notice--warning .wpsc-promo-notice__body {
 		flex: 0 1 auto;
 		align-self: center;
 	}
-	.wpsc-promo-notice--upgrade .wpsc-promo-notice__actions {
+	.wpsc-promo-notice--upgrade .wpsc-promo-notice__actions,
+	.wpsc-promo-notice--warning .wpsc-promo-notice__actions {
 		margin-left: 24px; /* ~one tab past the text (in addition to flex gap) */
 		margin-top: 0;
 		justify-content: flex-start;

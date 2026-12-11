@@ -48,6 +48,17 @@ wp_clear_scheduled_hook( 'wpgcx_scan_site' );
 // Delete WordPress options
 delete_option( 'scdb_version' );
 delete_option( 'wpsc_data_acti' );
+delete_option( 'wpscx_empty_ajax_poll_count' );
+
+// Remove this plugin's debug log folder in uploads (only wp-spell-check-logs, nothing else).
+require_once ABSPATH . 'wp-admin/includes/file.php';
+WP_Filesystem();
+global $wp_filesystem;
+$wpscx_upload_dir = wp_upload_dir();
+$wpscx_log_dir    = trailingslashit( $wpscx_upload_dir['basedir'] ) . 'wp-spell-check-logs';
+if ( $wp_filesystem && $wp_filesystem->is_dir( $wpscx_log_dir ) ) {
+	$wp_filesystem->delete( $wpscx_log_dir, true );
+}
 
 // Clean up user meta for ALL users (uninstall.php runs without current_user context)
 $users = get_users();
@@ -74,4 +85,9 @@ foreach ( $users as $user ) {
 	delete_user_meta( $user->ID, 'wpsc_update_notice_date' );
 	delete_user_meta( $user->ID, 'wpsc_usedyslexic' );
 	delete_user_meta( $user->ID, 'wpsc_warning_report' );
+	delete_user_meta( $user->ID, 'wpsc_ent_update_notice_date' );
+	delete_user_meta( $user->ID, 'wpsc_bf_notice_dismissed' );
+	delete_user_meta( $user->ID, 'wpsc_bf_notice_remind_until' );
+	delete_user_meta( $user->ID, 'wpsc_cm_notice_dismissed' );
+	delete_user_meta( $user->ID, 'wpsc_cm_notice_remind_until' );
 }
