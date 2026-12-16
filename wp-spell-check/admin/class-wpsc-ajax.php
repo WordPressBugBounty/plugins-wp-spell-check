@@ -30,7 +30,7 @@ class Wpscx_Ajax {
 
 		$scan_in_progress = false;
 
-		if ( 'true' === $wpsc_settings[141]->option_value ) {
+		if ( wpscx_option_is_true( 'html_scan_running' ) ) {
 			$scan_in_progress = true;
 		}
 
@@ -78,9 +78,7 @@ class Wpscx_Ajax {
 		$options_table = $wpdb->prefix . 'spellcheck_grammar_options';
 		$sql_count     = 0;
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string 'spellcheck_grammar_options'. Query contains no user input.
-		$settings = $wpdb->get_results( 'SELECT option_value FROM ' . $options_table );
-		if ( ! isset( $settings[7]->option_value ) || WPSCX_SITE_STRING !== $settings[7]->option_value ) {
+		if ( WPSCX_SITE_STRING !== wpscx_get_grammar_option_value_by_name( 'last_scan_type' ) ) {
 			return false;
 		}
 
@@ -123,9 +121,7 @@ class Wpscx_Ajax {
 		$table_name    = $wpdb->prefix . 'spellcheck_words';
 		$options_table = $wpdb->prefix . 'spellcheck_options';
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string 'spellcheck_options'. Query contains no user input.
-		$settings = $wpdb->get_results( 'SELECT option_value FROM ' . $options_table );
-		if ( WPSCX_SITE_STRING !== $settings[45]->option_value ) {
+		if ( WPSCX_SITE_STRING !== wpscx_get_option_value_by_name( 'last_scan_type' ) ) {
 			return false;
 		}
 
@@ -155,6 +151,8 @@ class Wpscx_Ajax {
 		$wpdb->update( $options_table, array( 'option_value' => $literacy_factor ), array( 'option_name' => 'literary_factor' ) );
 		++$sql_count;
 		$wpdb->update( $options_table, array( 'option_value' => 'false' ), array( 'option_name' => 'entire_scan' ) );
+		++$sql_count;
+		$wpdb->update( $options_table, array( 'option_value' => 'false' ), array( 'option_name' => 'scan_in_progress' ) );
 		++$sql_count;
 
 		$end_time   = time();
@@ -186,14 +184,11 @@ class Wpscx_Ajax {
 		$table_name    = $wpdb->prefix . 'spellcheck_empty';
 		$options_table = $wpdb->prefix . 'spellcheck_options';
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string 'spellcheck_options'. Query contains no user input.
-		$settings = $wpdb->get_results( 'SELECT option_value FROM ' . $options_table );
-		++$sql_count;
-		if ( WPSCX_SITE_STRING !== $settings[63]->option_value ) {
+		if ( WPSCX_SITE_STRING !== wpscx_get_option_value_by_name( 'last_empty_type' ) ) {
 			return false;
 		}
 
-		if ( 'true' === $settings[100]->option_value ) {
+		if ( wpscx_option_is_true( 'entire_empty_scan' ) ) {
 			$total_fields = $wpdb->get_results( "SELECT option_value FROM $options_table WHERE option_name ='empty_checked'" );
 			++$sql_count;
 			$total_fields = $total_fields[0]->option_value;
@@ -242,77 +237,7 @@ class Wpscx_Ajax {
 		check_ajax_referer( 'wpsc_scan', 'nonce' );
 		require_once WPSC_FRAMEWORK;
 
-		global $wpdb;
-		global $wpsc_settings;
-
-		$scan_in_progress = false;
-
-		if ( 'true' === $wpsc_settings[66]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[67]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[68]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[69]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[70]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[71]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[72]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[73]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[74]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[75]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[76]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[77]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[78]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[79]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[80]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[81]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[82]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[83]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[84]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[85]->option_value ) {
-			$scan_in_progress = true;
-		}
-
-		if ( ! $scan_in_progress ) {
-			echo 'false';
-		} else {
-			echo 'true';
-		}
+		echo wpscx_check_scan_progress() ? 'true' : 'false';
 		die();
 	}
 
@@ -321,53 +246,7 @@ class Wpscx_Ajax {
 		check_ajax_referer( 'wpsc_empty_scan', 'nonce' );
 		require_once WPSC_FRAMEWORK;
 
-		global $wpdb;
-		global $wpsc_settings;
-
-		$scan_in_progress = false;
-
-		if ( 'true' === $wpsc_settings[87]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[88]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[89]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[90]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[91]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[92]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[93]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[94]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[95]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[96]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[97]->option_value ) {
-			$scan_in_progress = true;
-		}
-		if ( 'true' === $wpsc_settings[98]->option_value ) {
-			$scan_in_progress = true;
-		}
-
-		if ( ! $scan_in_progress ) {
-			echo 'false';
-		} else {
-			echo 'true';
-		}
+		echo wpscx_check_empty_scan_progress() ? 'true' : 'false';
 		die();
 	}
 
@@ -413,20 +292,19 @@ class Wpscx_Ajax {
 	function wpscx_get_stats() {
 		$this->check_permissions();
 		check_ajax_referer( 'wpsc_get_stats', 'nonce' );
+		require_once WPSC_FRAMEWORK;
 		global $wpdb;
 
 		$table_name   = $wpdb->prefix . 'spellcheck_options';
 		$errors_table = $wpdb->prefix . 'spellcheck_words';
 		$post_table   = $wpdb->prefix . 'posts';
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string 'spellcheck_options'. Query contains no user input.
-		$settings = $wpdb->get_results( 'SELECT option_name, option_value FROM ' . $table_name );
 
-		$page_count      = $settings[28]->option_value;
-		$post_count      = $settings[29]->option_value;
-		$media_count     = $settings[32]->option_value;
-		$eps_count       = $settings[21]->option_value;
-		$scan_time       = $settings[27]->option_value;
-		$scan_type       = $settings[45]->option_value;
+		$page_count      = wpscx_get_option_value_by_name( 'page_count' );
+		$post_count      = wpscx_get_option_value_by_name( 'post_count' );
+		$media_count     = wpscx_get_option_value_by_name( 'media_count' );
+		$eps_count       = wpscx_get_option_value_by_name( 'pro_word_count' );
+		$scan_time       = wpscx_get_option_value_by_name( 'last_scan_finished' );
+		$scan_type       = wpscx_get_option_value_by_name( 'last_scan_type' );
 		if ( 'Tag Titles' === $scan_type ) {
 			$scan_type = 'Tags';
 		} elseif ( 'Category Titles' === $scan_type ) {
@@ -436,7 +314,7 @@ class Wpscx_Ajax {
 		$total_pages     = wpscx_wp_admin_all_count( 'page' );
 		$total_posts     = wpscx_wp_admin_all_count( 'post' );
 		$total_media     = $wpdb->get_var( "SELECT COUNT(*) FROM $post_table WHERE post_type = 'attachment'" );
-		$literacy_factor = $settings[64]->option_value;
+		$literacy_factor = wpscx_get_option_value_by_name( 'literary_factor' );
 
 		if ( isset( $_POST['scantime'] ) ) {
 			$scan_time = wpscx_time_elapsed( (int) sanitize_text_field( wp_unslash( $_POST['scantime'] ) ) );
@@ -463,26 +341,26 @@ class Wpscx_Ajax {
 	function wpscx_get_stats_empty() {
 		$this->check_permissions();
 		check_ajax_referer( 'wpsc_get_stats_empty', 'nonce' );
+		require_once WPSC_FRAMEWORK;
 		global $wpdb;
 
-		$table_name   = $wpdb->prefix . 'spellcheck_options';
-		$errors_table = $wpdb->prefix . 'spellcheck_empty';
-		$post_table   = $wpdb->prefix . 'posts';
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string 'spellcheck_options'. Query contains no user input.
-		$settings = $wpdb->get_results( 'SELECT option_name, option_value FROM ' . $table_name );
+		$table_name = $wpdb->prefix . 'spellcheck_options';
+		$post_table = $wpdb->prefix . 'posts';
 
-		$page_count      = $settings[59]->option_value;
-		$post_count      = $settings[60]->option_value;
-		$media_count     = $settings[61]->option_value;
-		$scan_time       = $settings[102]->option_value;
-		$scan_type       = $settings[63]->option_value;
-		$empty_factor    = $settings[65]->option_value;
-		$empty_eps       = $settings[62]->option_value;
-		$total_errors    = $wpdb->get_var( "SELECT COUNT(*) FROM $errors_table WHERE ignore_word='false'" );
-		$total_pages     = wpscx_wp_admin_all_count( 'page' );
-		$total_posts     = wpscx_wp_admin_all_count( 'post' );
-		$total_media     = $wpdb->get_var( "SELECT COUNT(*) FROM $post_table WHERE post_type = 'attachment'" );
-		$literacy_factor = $settings[64]->option_value;
+		$page_count    = wpscx_get_option_value_by_name( 'empty_page_count' );
+		$post_count    = wpscx_get_option_value_by_name( 'empty_post_count' );
+		$media_count   = wpscx_get_option_value_by_name( 'empty_media_count' );
+		$scan_time     = wpscx_get_option_value_by_name( 'empty_start_time' );
+		$scan_type     = wpscx_get_option_value_by_name( 'last_empty_type' );
+		$empty_factor  = wpscx_get_option_value_by_name( 'empty_factor' );
+		$empty_eps     = wpscx_get_option_value_by_name( 'pro_empty_count' );
+		require_once 'class-wpsc-results.php';
+		$results_table = new Wpscx_Table();
+		$results_table->prepare_empty_items();
+		$total_errors  = (int) $results_table->get_pagination_arg( 'total_items' );
+		$total_pages   = wpscx_wp_admin_all_count( 'page' );
+		$total_posts   = wpscx_wp_admin_all_count( 'post' );
+		$total_media   = $wpdb->get_var( "SELECT COUNT(*) FROM $post_table WHERE post_type = 'attachment'" );
 
 		if ( isset( $_POST['scantime'] ) ) {
 			$scan_time = wpscx_time_elapsed( (int) sanitize_text_field( wp_unslash( $_POST['scantime'] ) ) );
@@ -509,19 +387,16 @@ class Wpscx_Ajax {
 	function wpscx_get_stats_grammar() {
 		$this->check_permissions();
 		check_ajax_referer( 'wpsc_get_stats_grammar', 'nonce' );
+		require_once WPSC_FRAMEWORK;
 		global $wpdb;
 
-		$table_name   = $wpdb->prefix . 'spellcheck_grammar_options';
-		$errors_table = $wpdb->prefix . 'spellcheck_words';
-		$post_table   = $wpdb->prefix . 'posts';
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string 'spellcheck_grammar_options'. Query contains no user input.
-		$settings = $wpdb->get_results( 'SELECT option_name, option_value FROM ' . $table_name );
+		$table_name = $wpdb->prefix . 'spellcheck_grammar_options';
 
-		$page_count   = $settings[4]->option_value;
-		$post_count   = $settings[5]->option_value;
-		$scan_time    = $settings[3]->option_value;
-		$scan_type    = $settings[7]->option_value;
-		$total_errors = $settings[6]->option_value;
+		$page_count   = wpscx_get_grammar_option_value_by_name( 'pages_scanned' );
+		$post_count   = wpscx_get_grammar_option_value_by_name( 'posts_scanned' );
+		$scan_time    = wpscx_get_grammar_option_value_by_name( 'last_scan_time' );
+		$scan_type    = wpscx_get_grammar_option_value_by_name( 'last_scan_type' );
+		$total_errors = wpscx_get_grammar_option_value_by_name( 'last_scan_errors' );
 		$total_pages  = wpscx_wp_admin_all_count( 'page' );
 		$total_posts  = wpscx_wp_admin_all_count( 'post' );
 
@@ -545,23 +420,22 @@ class Wpscx_Ajax {
 
 	function wpscx_get_stats_code() {
 		check_ajax_referer( 'wpsc_get_stats_code', 'nonce' );
+		require_once WPSC_FRAMEWORK;
 		global $wpdb;
 
 		$table_name   = $wpdb->prefix . 'spellcheck_options';
 		$errors_table = $wpdb->prefix . 'spellcheck_html';
 		$post_table   = $wpdb->prefix . 'posts';
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string 'spellcheck_options'. Query contains no user input.
-		$settings = $wpdb->get_results( 'SELECT option_name, option_value FROM ' . $table_name );
 
-		$page_count      = $settings[143]->option_value;
-		$post_count      = $settings[144]->option_value;
-		$media_count     = $settings[145]->option_value;
-		$scan_time       = $settings[27]->option_value;
+		$page_count      = wpscx_get_option_value_by_name( 'html_page_count' );
+		$post_count      = wpscx_get_option_value_by_name( 'html_post_count' );
+		$media_count     = wpscx_get_option_value_by_name( 'html_media_count' );
+		$scan_time       = wpscx_get_option_value_by_name( 'last_scan_finished' );
 		$total_errors    = $wpdb->get_var( "SELECT COUNT(*) FROM $errors_table WHERE ignore_word='false'" );
 		$total_pages     = wpscx_wp_admin_all_count( 'page' );
 		$total_posts     = wpscx_wp_admin_all_count( 'post' );
 		$total_media     = $wpdb->get_var( "SELECT COUNT(*) FROM $post_table WHERE post_type = 'attachment'" );
-		$literacy_factor = $settings[64]->option_value;
+		$literacy_factor = wpscx_get_option_value_by_name( 'literary_factor' );
 
 		if ( isset( $_POST['scantime'] ) ) {
 			$scan_time = wpscx_time_elapsed( (int) sanitize_text_field( wp_unslash( $_POST['scantime'] ) ) );
@@ -1180,7 +1054,9 @@ class Wpscx_Ajax {
 		$post_id = sanitize_text_field( wp_unslash( $_POST['id'] ) );
 
 		$openAI = new Wpscx_OpenAI();
-		if ( $type == 'SEO Post Title' || $type == 'SEO Page Title' ) {
+		if ( 'SEO Page Title & Description' === $type || 'SEO Post Title & Description' === $type ) {
+			$response = $openAI->getTitleAndDesc( $post_id );
+		} elseif ( $type == 'SEO Post Title' || $type == 'SEO Page Title' ) {
 			$response = $openAI->getTitle( $post_id );
 		} else {
 			$response = $openAI->getDesc( $post_id );

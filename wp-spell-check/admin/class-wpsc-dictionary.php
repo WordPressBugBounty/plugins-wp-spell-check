@@ -113,7 +113,7 @@ class Wpscx_Dictionary_Table extends WP_List_Table {
 		$this->_column_headers = array( $columns, $hidden, $sortable );
 
 		$table_name = $wpdb->prefix . 'spellcheck_dictionary';
-		if ( isset( $_GET['s'] ) ) {
+		if ( isset( $_GET['s'] ) && '' !== $_GET['s'] ) {
 			$search = sanitize_text_field( wp_unslash( $_GET['s'] ) );
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: $wpdb->prefix . 'spellcheck_dictionary', query uses $wpdb->prepare()
 			$results = $wpdb->get_results( $wpdb->prepare( 'SELECT id, word FROM ' . $table_name . ' WHERE word LIKE %s', '%' . $wpdb->esc_like( $search ) . '%' ) );
@@ -327,7 +327,7 @@ function wpscx_dictionary_render() {
 			<input type="submit" name="submit" value="Add to Dictionary" />
 		</form>
 		<?php include 'sidebar.php'; ?>
-		<form method="post" class="wpsc-dictionary-search-form" style="position:absolute; right: 26%; margin-top: 0px;">
+		<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="wpsc-dictionary-search-form" style="position:absolute; right: 26%; margin-top: 0px;">
 			<input type="hidden" name="page" value="wp-spellcheck-dictionary.php" />
 			<?php $list_table->search_box( 'Search My Dictionary', 'search_id' ); ?>
 		</form>
@@ -336,15 +336,6 @@ function wpscx_dictionary_render() {
 			<input type="hidden" name="_wpnonce_update_dict"
 				value="<?php echo esc_attr( wp_create_nonce( 'wpsc-update-dict' ) ); ?>" />
 			<?php $list_table->display(); ?>
-		</form>
-		<form method-"post"=""
-			style="float: right; margin-top: -30px; position: relative; z-index: 999999; clear: left; margin-right: 26%;">
-			<input type="hidden" name="page" value="wp-spellcheck-dictionary.php">
-			<p class="search-box">
-				<label class="screen-reader-text" for="search_id-search-input">search:</label>
-				<input type="search" id="search_id-search-input" name="s" value="">
-				<input type="submit" id="search-submit" class="button" value="Search My Dictionary">
-			</p>
 		</form>
 	</div>
 	<!-- Quick Edit Clone Field -->

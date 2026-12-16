@@ -158,14 +158,14 @@ class Wpgcx_Table extends WP_List_Table {
 		$table_name = $wpdb->prefix . 'spellcheck_grammar';
 		$search     = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 		if ( '' !== $search ) {
-			$results = $wpdb->get_results( $wpdb->prepare( 'SELECT a.*, b.post_title FROM `wp_spellcheck_grammar` a JOIN wp_posts b ON a.page_id = b.id WHERE b.post_title LIKE %s', '%' . $wpdb->esc_like( $search ) . '%' ), OBJECT );
+			$results = $wpdb->get_results( $wpdb->prepare( 'SELECT a.*, b.post_title FROM `wp_spellcheck_grammar` a JOIN wp_posts b ON a.page_id = b.id WHERE a.grammar > 0 AND b.post_title LIKE %s', '%' . $wpdb->esc_like( $search ) . '%' ), OBJECT );
 		} else {
 			$search = isset( $_GET['s-top'] ) ? sanitize_text_field( wp_unslash( $_GET['s-top'] ) ) : '';
 			if ( '' !== $search ) {
-				$results = $wpdb->get_results( $wpdb->prepare( 'SELECT a.*, b.post_title FROM `wp_spellcheck_grammar` a JOIN wp_posts b ON a.page_id = b.id WHERE b.post_title LIKE %s', '%' . $wpdb->esc_like( $search ) . '%' ), OBJECT );
+				$results = $wpdb->get_results( $wpdb->prepare( 'SELECT a.*, b.post_title FROM `wp_spellcheck_grammar` a JOIN wp_posts b ON a.page_id = b.id WHERE a.grammar > 0 AND b.post_title LIKE %s', '%' . $wpdb->esc_like( $search ) . '%' ), OBJECT );
 			} else {
 				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string 'spellcheck_grammar'. Query contains no user input.
-				$results = $wpdb->get_results( 'SELECT * FROM ' . $table_name . ' ORDER BY grammar DESC', OBJECT );
+				$results = $wpdb->get_results( 'SELECT * FROM ' . $table_name . ' WHERE grammar > 0 ORDER BY grammar DESC', OBJECT );
 			}
 		}
 
@@ -173,6 +173,9 @@ class Wpgcx_Table extends WP_List_Table {
 		$results = ( isset( $results ) && is_array( $results ) ) ? $results : array();
 
 		foreach ( $results as $word ) {
+			if ( ! wpgcx_post_eligible_for_grammar_bulk_scan( (int) $word->page_id ) ) {
+				continue;
+			}
 			array_push(
 				$data,
 				array(
@@ -271,7 +274,7 @@ function wpgcx_render_results() {
 	$scan_progress = $wpdb->get_results( "SELECT * FROM $options_table WHERE option_name='scan_running'" );
 
 	if ( ! empty( $scan_progress ) && isset( $scan_progress[0]->option_value ) && 'true' === $scan_progress[0]->option_value && isset( $_GET['wpsc-script'] ) && 'noscript' !== $_GET['wpsc-script'] ) {
-		$scan_message = '<img src="' . esc_url( wpsc_get_loading_spinner_url() ) . '" alt="Scan in Progress" class="wpsc-loading-spinner" /> A scan is currently in progress for <span class="sc-message" style="color: rgb(0, 150, 255); font-weight: bold;">' . ( isset( $options_list[7]->option_value ) ? $options_list[7]->option_value : '' ) . '</span>. <a href="/wp-admin/admin.php?page=wp-spellcheck-grammar.php">Click here</a> to see scan results.';
+		$scan_message = '<img src="' . esc_url( wpsc_get_loading_spinner_url() ) . '" alt="Scan in Progress" class="wpsc-loading-spinner" /> A scan is currently in progress for <span class="sc-message" style="color: rgb(0, 150, 255); font-weight: bold;">' . esc_html( wpscx_get_grammar_option_value_by_name( 'last_scan_type' ) ) . '</span>. <a href="/wp-admin/admin.php?page=wp-spellcheck-grammar.php">Click here</a> to see scan results.';
 	}
 
 	$check_scan = wpgcx_check_scan_progress();
@@ -482,7 +485,7 @@ function wpgcx_render_results() {
 						<p class="submit"><input type="submit" name="submit" id="submit"
 								class="button button-primary wpscScan" value="Pages" 
 								<?php
-								if ( 'false' === $options_list[0]->option_value || ! $classic_active ) {
+								if ( 'false' === wpscx_get_grammar_option_value_by_name( 'check_pages' ) || ! $classic_active ) {
 									echo ' disabled';
 								}
 								?>
@@ -491,7 +494,7 @@ function wpgcx_render_results() {
 						<p class="submit"><input type="submit" name="submit" id="submit"
 								class="button button-primary wpscScan" value="Posts" 
 								<?php
-								if ( 'false' === $options_list[1]->option_value || ! $classic_active ) {
+								if ( 'false' === wpscx_get_grammar_option_value_by_name( 'check_posts' ) || ! $classic_active ) {
 									echo ' disabled';
 								}
 								?>
@@ -525,10 +528,10 @@ function wpgcx_render_results() {
 						<input type="hidden" name="page" value="wp-spellcheck-grammar.php">
 						<input type="hidden" name="action" value="check">
 						<?php echo "<h3 class='sc-message' style='color: rgb(0, 115, 0);' id='wpscScanMessage'>" . esc_html( $scan_message ) . '</h3><br />'; ?>
-						<?php echo "<h3 class='sc-message sc-time' style='color: rgb(0, 115, 0);'>Last scan took " . esc_html( $options_list[3]->option_value ) . '</h3><br>'; ?>
+						<?php echo "<h3 class='sc-message sc-time' style='color: rgb(0, 115, 0);'>Last scan took " . esc_html( wpscx_get_grammar_option_value_by_name( 'last_scan_time' ) ) . '</h3><br>'; ?>
 						<?php
 						if ( ! $wpscx_ent_included ) {
-							if ( $options_list[6]->option_value > 0 && ! $wpscx_ent_included ) {
+							if ( (int) wpscx_get_grammar_option_value_by_name( 'last_scan_errors' ) > 0 && ! $wpscx_ent_included ) {
 								echo "<h3 class='sc-message' style='color: rgb(225, 0, 0);'><strong>Pro Version: </strong>Grammar and styling errors were found on other parts of your website. <a href='https://www.wpspellcheck.com/product-tour/?utm_source=baseplugin&utm_campaign=upgradegram&utm_medium=grammar_scan&utm_content=" . esc_attr( $wpsc_version ) . "' target='_blank'>Click here</a> to upgrade to find and fix them all.</h3>";
 							} else {
 								// echo "<h3 class='sc-message' style='color: rgb(225, 0, 0);'><a href='https://www.wpspellcheck.com/product-tour/' target='_blank'>Upgrade</a> to scan all parts of your website.</h3>";
@@ -559,9 +562,9 @@ function wpgcx_render_results() {
 
 			<div
 				class="wpsc-stats-summary" style="padding: 15px; clear: both; width: 72%; font-family: helvetica, sans-serif;">
-				<?php echo "<h3 class='sc-message sc-type' style='color: rgb(0, 115, 0);'>Errors found on <span style='color: rgb(0, 150, 255); font-weight: bold;'>" . esc_html( $options_list[7]->option_value ) . '</span>: ' . esc_html( $options_list[6]->option_value ) . '</h3>'; ?>
-				<?php echo "<h3 class='sc-message sc-page' style='color: rgb(0, 115, 0);'>Pages scanned: " . esc_html( $options_list[4]->option_value ) . '/' . esc_html( $total_pages ) . '</h3>'; ?>
-				<?php echo "<h3 class='sc-message sc-post' style='color: rgb(0, 115, 0);'>Posts scanned: " . esc_html( $options_list[5]->option_value ) . '/' . esc_html( $total_posts ) . '</h3>'; ?>
+				<?php echo "<h3 class='sc-message sc-type' style='color: rgb(0, 115, 0);'>Errors found on <span style='color: rgb(0, 150, 255); font-weight: bold;'>" . esc_html( wpscx_get_grammar_option_value_by_name( 'last_scan_type' ) ) . '</span>: ' . esc_html( wpscx_get_grammar_option_value_by_name( 'last_scan_errors' ) ) . '</h3>'; ?>
+				<?php echo "<h3 class='sc-message sc-page' style='color: rgb(0, 115, 0);'>Pages scanned: " . esc_html( wpscx_get_grammar_option_value_by_name( 'pages_scanned' ) ) . '/' . esc_html( $total_pages ) . '</h3>'; ?>
+				<?php echo "<h3 class='sc-message sc-post' style='color: rgb(0, 115, 0);'>Posts scanned: " . esc_html( wpscx_get_grammar_option_value_by_name( 'posts_scanned' ) ) . '/' . esc_html( $total_posts ) . '</h3>'; ?>
 			</div>
 		</div>
 	</div>

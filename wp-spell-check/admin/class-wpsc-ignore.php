@@ -399,22 +399,13 @@ function wpscx_ignore_render() {
 				<input type="submit" name="submit" value="Add to Ignore List" />
 			</form>
 			<?php include 'sidebar.php'; ?>
-			<form method-"POST" style="position:absolute; right: 26%; margin-top: 0px;">
+			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="wpsc-ignore-search-form" style="position:absolute; right: 26%; margin-top: 0px;">
 				<input type="hidden" name="page" value="wp-spellcheck-ignore.php" />
 				<?php $list_table->search_box( 'Search My Ignore List', 'search_id' ); ?>
 			</form>
 			<form id="words-list" method="get" style="width: 75%; float: left;">
 				<input type="hidden" name="page" value="<?php echo esc_attr( sanitize_text_field( wp_unslash( $_REQUEST['page'] ) ) ); ?>" />
 				<?php $list_table->display(); ?>
-			</form>
-			<form method-"post"=""
-				style="float: right; margin-top: -30px; position: relative; z-index: 999999; clear: left; margin-right: 26%;">
-				<input type="hidden" name="page" value="wp-spellcheck-ignore.php">
-				<p class="search-box">
-					<label class="screen-reader-text" for="search_id-search-input">search:</label>
-					<input type="search" id="search_id-search-input" name="s" value="">
-					<input type="submit" id="search-submit" class="button" value="Search My Ignore List">
-				</p>
 			</form>
 		</div>
 		<div id="wpsc-empty-tab" 

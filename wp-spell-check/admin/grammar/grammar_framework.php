@@ -26,6 +26,245 @@ function wpgcx_read_file_contents( $path ) {
 	return false !== $fallback ? $fallback : '';
 }
 
+/**
+ * Whether post meta / stored value looks like non-empty page-builder data.
+ *
+ * @since 12.10.9
+ *
+ * @param mixed $value Meta value.
+ * @return bool
+ */
+function wpgcx_meta_value_indicates_builder_data( $value ) {
+	if ( empty( $value ) && '0' !== $value ) {
+		return false;
+	}
+	if ( is_string( $value ) ) {
+		$trimmed = trim( $value );
+		return '' !== $trimmed && '[]' !== $trimmed && '{}' !== $trimmed && 'a:0:{}' !== $trimmed && 'null' !== $trimmed;
+	}
+	if ( is_array( $value ) ) {
+		return ! empty( $value );
+	}
+	return (bool) $value;
+}
+
+/**
+ * Why a post is excluded from grammar bulk scan, or null if it should be scanned.
+ *
+ * @since 12.10.9
+ *
+ * @param int $post_id Post ID.
+ * @return string|null Machine-readable builder/skip reason, or null when eligible.
+ */
+function wpgcx_grammar_bulk_scan_skip_reason( $post_id ) {
+	$post_id = (int) $post_id;
+	if ( $post_id <= 0 ) {
+		return 'invalid_post_id';
+	}
+
+	$post = get_post( $post_id );
+	if ( ! $post instanceof WP_Post ) {
+		return 'missing_post';
+	}
+
+	if ( 'seedprod' === $post->post_type ) {
+		return 'seedprod_cpt';
+	}
+
+	if ( 'builder' === get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
+		return 'elementor_edit_mode';
+	}
+	if ( wpgcx_meta_value_indicates_builder_data( get_post_meta( $post_id, '_elementor_data', true ) ) ) {
+		return 'elementor_data';
+	}
+
+	if ( 'on' === get_post_meta( $post_id, '_et_pb_use_builder', true ) ) {
+		return 'divi_meta';
+	}
+
+	if ( get_post_meta( $post_id, '_fl_builder_enabled', true ) ) {
+		return 'beaver_builder';
+	}
+
+	$vc_status = get_post_meta( $post_id, '_wpb_vc_js_status', true );
+	if ( 'true' === $vc_status || true === $vc_status ) {
+		return 'wpbakery_meta';
+	}
+
+	if ( 'bricks' === get_post_meta( $post_id, '_bricks_editor_mode', true ) ) {
+		return 'bricks';
+	}
+
+	if ( get_post_meta( $post_id, '_brizy_enabled', true ) ) {
+		return 'brizy';
+	}
+
+	$oxygen = get_post_meta( $post_id, 'ct_builder_shortcodes', true );
+	if ( is_string( $oxygen ) && '' !== $oxygen ) {
+		return 'oxygen';
+	}
+
+	if ( get_post_meta( $post_id, '_seedprod_edited_with_seedprod', true ) ) {
+		return 'seedprod_meta';
+	}
+
+	if ( wpgcx_meta_value_indicates_builder_data( get_post_meta( $post_id, '_themify_builder_settings_json', true ) ) ) {
+		return 'themify_json';
+	}
+	if ( wpgcx_meta_value_indicates_builder_data( get_post_meta( $post_id, '_themify_builder_settings', true ) ) ) {
+		return 'themify_settings';
+	}
+
+	$panels_data = get_post_meta( $post_id, 'panels_data', true );
+	if ( is_array( $panels_data ) && ! empty( $panels_data['widgets'] ) ) {
+		return 'siteorigin_panels';
+	}
+
+	$content = is_string( $post->post_content ) ? $post->post_content : '';
+	if ( '' !== $content ) {
+		if ( false !== strpos( $content, '[vc_row' ) || false !== strpos( $content, '[vc_column' ) ) {
+			return 'wpbakery_shortcode';
+		}
+		if ( false !== strpos( $content, '[et_pb_' ) ) {
+			return 'divi_shortcode';
+		}
+	}
+
+	if ( function_exists( 'has_blocks' ) && has_blocks( $content ) ) {
+		return 'block_editor';
+	}
+
+	if ( false !== strpos( $content, '<!-- wp:' ) ) {
+		return 'block_marker';
+	}
+
+	return null;
+}
+
+/**
+ * Whether a post should be included in grammar bulk scan / results (classic-maintained content only).
+ *
+ * @since 12.10.9
+ *
+ * @param int $post_id Post ID.
+ * @return bool True if grammar bulk scan should include this post.
+ */
+function wpgcx_post_eligible_for_grammar_bulk_scan( $post_id ) {
+	return null === wpgcx_grammar_bulk_scan_skip_reason( $post_id );
+}
+
+/**
+ * Strip on-page spell/grammar highlight spans before post content is saved.
+ *
+ * @param string $content Post content.
+ * @return string
+ * @since 1.0.0
+ */
+function wpgcx_strip_highlight_markup_from_content( $content ) {
+	if ( ! is_admin() || ! is_string( $content ) || '' === $content ) {
+		return $content;
+	}
+
+	$prev    = '';
+	$pattern = '/<span[^>]*\bhiddenSpellError\b[^>]*>([\s\S]*?)<\/span>/i';
+
+	while ( $prev !== $content ) {
+		$prev    = $content;
+		$content = preg_replace( $pattern, '$1', $content );
+	}
+
+	$pattern_enc = '/&lt;span[^&]*\bhiddenSpellError\b[^&]*&gt;([\s\S]*?)&lt;\/span&gt;/i';
+
+	while ( $prev !== $content ) {
+		$prev    = $content;
+		$content = preg_replace( $pattern_enc, '$1', $content );
+	}
+
+	return $content;
+}
+
+add_filter( 'content_save_pre', 'wpgcx_strip_highlight_markup_from_content', 1 );
+
+/**
+ * Spelling rows for one post's main content (matches publish box count query).
+ *
+ * @param int $post_id Post ID.
+ * @return array
+ */
+function wpgcx_get_page_content_spell_rows( $post_id ) {
+	global $wpdb;
+
+	$words_table = $wpdb->prefix . 'spellcheck_words';
+
+	return $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT * FROM $words_table WHERE page_id = %d AND ignore_word = 0 AND ( page_type = 'Page Content' OR page_type = 'Post Content' )",
+			$post_id
+		)
+	);
+}
+
+/**
+ * Save on-page Spell Check results for reload (same idea as grammar score persist).
+ *
+ * @param int   $post_id      Post ID.
+ * @param array $scan_results Rows from Wpscx_Spellcheck_Scanner::scan_single().
+ */
+function wpgcx_persist_single_spellcheck_results( $post_id, $scan_results ) {
+	global $wpdb;
+
+	$post_id = absint( $post_id );
+	if ( ! $post_id || ! is_array( $scan_results ) ) {
+		return;
+	}
+
+	$post = get_post( $post_id );
+	if ( ! $post ) {
+		return;
+	}
+
+	$table_name = $wpdb->prefix . 'spellcheck_words';
+	$page_type  = ( 'page' === $post->post_type ) ? 'Page Content' : 'Post Content';
+
+	$wpdb->query(
+		$wpdb->prepare(
+			"DELETE FROM $table_name WHERE page_id = %d AND ( page_type = %s OR page_type = %s )",
+			$post_id,
+			'Page Content',
+			'Post Content'
+		)
+	);
+
+	if ( empty( $scan_results ) ) {
+		return;
+	}
+
+	$error_list = new SplFixedArray( count( $scan_results ) );
+	$index      = 0;
+
+	foreach ( $scan_results as $item ) {
+		if ( empty( $item['word'] ) ) {
+			continue;
+		}
+
+		$hold    = new SplFixedArray( 4 );
+		$hold[0] = $item['word'];
+		$hold[1] = $post->post_title;
+		$hold[2] = $post_id;
+		$hold[3] = $page_type;
+
+		$error_list[ $index ] = $hold;
+		++$index;
+	}
+
+	if ( 0 === $index ) {
+		return;
+	}
+
+	$error_list->setSize( $index );
+	wpscx_sql_insert( $error_list, 'Multi' );
+}
+
 function wpgcx_set_global_vars() {
 	global $wpdb;
 	global $wpgc_options;
@@ -97,14 +336,15 @@ function wpgcx_prepare_grammar_data() {
 	}
 
 	$spelling_highlight = array();
+	$wpsc_data          = array();
 	if ( '' !== $post_id ) {
-		$wpsc_data = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $words_table WHERE page_id = %d", $post_id ) );
-	} else {
-		$wpsc_data = array();
-	}
-	if ( $spellcheck ) {
-		$spellcheck_scanner = new Wpscx_Spellcheck_Scanner();
-		$wpsc_data          = $spellcheck_scanner->scan_single( $post_id );
+		$post_id = absint( $post_id );
+		if ( $spellcheck ) {
+			$spellcheck_scanner = new Wpscx_Spellcheck_Scanner();
+			$scan_results       = $spellcheck_scanner->scan_single( $post_id );
+			wpgcx_persist_single_spellcheck_results( $post_id, $scan_results );
+		}
+		$wpsc_data = wpgcx_get_page_content_spell_rows( $post_id );
 	}
 
 	$word_list = array();
@@ -123,59 +363,36 @@ function wpgcx_prepare_grammar_data() {
 
 	$word_list = array_merge( $word_list, $main_list );
 
-	if ( $spellcheck ) {
-		foreach ( $wpsc_data as $item ) {
-			if ( ! in_array( $item['word'], $spelling_highlight, true ) ) {
-				array_push( $spelling_highlight, preg_quote( htmlentities( $item['word'] ) ) );
-				$spelling_suggestion = '';
-				$suggestions         = 0;
-
-				foreach ( $word_list as $words ) {
-					$first_word = stripslashes( $item['word'] );
-					if ( gettype( $words ) === 'string' ) {
-						similar_text( strtoupper( $first_word ), strtoupper( $words ), $percentage );
-					}
-					if ( $percentage > 80.00 ) {
-						$spelling_suggestion .= $words . ',';
-						++$suggestions;
-					}
-
-					if ( $suggestions >= 4 ) {
-						break;
-					}
-				}
-				if ( $suggestions < 4 ) {
-					foreach ( $word_list as $words ) {
-						$first_word = stripslashes( $item['word'] );
-						if ( gettype( $words ) === 'string' ) {
-							similar_text( strtoupper( $first_word ), strtoupper( $words ), $percentage );
-						}
-						if ( $percentage > 60.00 ) {
-							$spelling_suggestion .= $words . ',';
-							++$suggestions;
-						}
-
-						if ( $suggestions >= 4 ) {
-							break;
-						}
-					}
-				}
-				array_push( $suggest_list_full, array( htmlentities( $item['word'] ), htmlentities( $spelling_suggestion ) ) );
-			}
+	foreach ( $wpsc_data as $item ) {
+		if ( ! isset( $item->word ) ) {
+			continue;
 		}
-	} else {
-		foreach ( $wpsc_data as $item ) {
-			if ( ! in_array( $item->word, $spelling_highlight, true ) ) {
-				array_push( $spelling_highlight, preg_quote( htmlentities( $item->word ) ) );
-				$spelling_suggestion = '';
-				$suggestions         = 0;
+		if ( ! in_array( $item->word, $spelling_highlight, true ) ) {
+			array_push( $spelling_highlight, preg_quote( htmlentities( $item->word ) ) );
+			$spelling_suggestion = '';
+			$suggestions         = 0;
 
+			foreach ( $word_list as $words ) {
+				$first_word = stripslashes( $item->word );
+				if ( gettype( $words ) === 'string' ) {
+					similar_text( strtoupper( $first_word ), strtoupper( $words ), $percentage );
+				}
+				if ( $percentage > 80.00 ) {
+					$spelling_suggestion .= $words . ',';
+					++$suggestions;
+				}
+
+				if ( $suggestions >= 4 ) {
+					break;
+				}
+			}
+			if ( $suggestions < 4 ) {
 				foreach ( $word_list as $words ) {
 					$first_word = stripslashes( $item->word );
 					if ( gettype( $words ) === 'string' ) {
 						similar_text( strtoupper( $first_word ), strtoupper( $words ), $percentage );
 					}
-					if ( $percentage > 80.00 ) {
+					if ( $percentage > 60.00 ) {
 						$spelling_suggestion .= $words . ',';
 						++$suggestions;
 					}
@@ -184,24 +401,8 @@ function wpgcx_prepare_grammar_data() {
 						break;
 					}
 				}
-				if ( $suggestions < 4 ) {
-					foreach ( $word_list as $words ) {
-						$first_word = stripslashes( $item->word );
-						if ( gettype( $words ) === 'string' ) {
-							similar_text( strtoupper( $first_word ), strtoupper( $words ), $percentage );
-						}
-						if ( $percentage > 60.00 ) {
-							$spelling_suggestion .= $words . ',';
-							++$suggestions;
-						}
-
-						if ( $suggestions >= 4 ) {
-							break;
-						}
-					}
-				}
-				array_push( $suggest_list_full, array( htmlentities( $item->word ), htmlentities( $spelling_suggestion ) ) );
 			}
+			array_push( $suggest_list_full, array( htmlentities( $item->word ), htmlentities( $spelling_suggestion ) ) );
 		}
 	}
 
@@ -338,9 +539,140 @@ function wpgcx_prepare_grammar_data() {
 		'possessiveEndingHighlight'    => $possessive_ending_highlight,
 		'redundantExpressionHighlight' => $redundant_expression_highlight,
 		'scanPageUrl'                  => $scan_page_url,
+		'ajaxUrl'                      => admin_url( 'admin-ajax.php' ),
+		'editorSpellingNonce'          => wp_create_nonce( 'wpgcx-editor-spelling' ),
+		'postId'                       => ( '' !== $post_id ) ? absint( $post_id ) : 0,
 	);
 
 	return $grammar_data;
+}
+
+/**
+ * Resolve spellcheck_words row id for editor ignore / dictionary actions.
+ *
+ * @param int    $post_id Post ID.
+ * @param string $word    Misspelled word from the editor highlight.
+ * @return int Row id or 0.
+ */
+function wpgcx_resolve_spelling_word_id( $post_id, $word ) {
+	global $wpdb;
+
+	$table_name = $wpdb->prefix . 'spellcheck_words';
+	$word       = html_entity_decode( wp_strip_all_tags( (string) $word ), ENT_QUOTES, 'UTF-8' );
+	$word       = sanitize_text_field( $word );
+
+	if ( '' === $word ) {
+		return 0;
+	}
+
+	$candidates = array_unique( array( $word, htmlentities( $word, ENT_QUOTES, 'UTF-8' ) ) );
+
+	foreach ( $candidates as $candidate ) {
+		if ( '' === $candidate ) {
+			continue;
+		}
+		if ( $post_id ) {
+			$id = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT id FROM $table_name WHERE page_id = %d AND ignore_word = 0 AND word = %s LIMIT 1",
+					$post_id,
+					$candidate
+				)
+			);
+			if ( $id ) {
+				return (int) $id;
+			}
+		}
+		$id = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT id FROM $table_name WHERE ignore_word = 0 AND word = %s LIMIT 1",
+				$candidate
+			)
+		);
+		if ( $id ) {
+			return (int) $id;
+		}
+	}
+
+	if ( ! $post_id ) {
+		return 0;
+	}
+
+	$post = get_post( $post_id );
+	if ( ! $post ) {
+		return 0;
+	}
+
+	$page_type = ( 'page' === $post->post_type ) ? 'Page Content' : 'Post Content';
+
+	$wpdb->insert(
+		$table_name,
+		array(
+			'word'        => $word,
+			'page_name'   => $post->post_title,
+			'page_type'   => $page_type,
+			'page_id'     => $post_id,
+			'ignore_word' => false,
+		)
+	);
+
+	return (int) $wpdb->insert_id;
+}
+
+/**
+ * AJAX: add highlighted spelling word to site ignore list (spellcheck_words).
+ */
+function wpgcx_ajax_editor_ignore_word() {
+	check_ajax_referer( 'wpgcx-editor-spelling', 'nonce' );
+
+	$post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
+	if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) {
+		wp_send_json_error( array( 'message' => __( 'Permission denied.', 'wp-spell-check' ) ) );
+	}
+
+	$word = isset( $_POST['word'] ) ? wp_unslash( $_POST['word'] ) : '';
+	$id   = wpgcx_resolve_spelling_word_id( $post_id, $word );
+
+	if ( ! $id ) {
+		wp_send_json_error( array( 'message' => __( 'Could not find spelling error.', 'wp-spell-check' ) ) );
+	}
+
+	$utils    = new Wpscx_Results_Utils();
+	$messages = $utils->ignore_word( array( (string) $id ) );
+
+	wp_send_json_success(
+		array(
+			'message' => isset( $messages[0] ) ? $messages[0] : '',
+		)
+	);
+}
+
+/**
+ * AJAX: add highlighted spelling word to My Dictionary.
+ */
+function wpgcx_ajax_editor_add_dictionary() {
+	check_ajax_referer( 'wpgcx-editor-spelling', 'nonce' );
+
+	$post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
+	if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) {
+		wp_send_json_error( array( 'message' => __( 'Permission denied.', 'wp-spell-check' ) ) );
+	}
+
+	$word = isset( $_POST['word'] ) ? wp_unslash( $_POST['word'] ) : '';
+	$id   = wpgcx_resolve_spelling_word_id( $post_id, $word );
+
+	if ( ! $id ) {
+		wp_send_json_error( array( 'message' => __( 'Could not find spelling error.', 'wp-spell-check' ) ) );
+	}
+
+	$utils    = new Wpscx_Results_Utils();
+	$messages = $utils->add_to_dictionary( array( (string) $id ) );
+
+	wp_send_json_success(
+		array(
+			'message' => isset( $messages[0] ) ? $messages[0] : '',
+		)
+	);
 }
 
 /**
@@ -567,14 +899,16 @@ function wpgcx_publish_box() {
 		// if (isset($_GET['wpgc-scan-page'])) { if ($_GET['wpgc-scan-page'] == "Gramme Check") wpgcx_scan_individual($post_id); }
 
 		$score       = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $results_table WHERE page_id=%d", $post_id ) );
-		$spell_score = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $spell_table WHERE page_id=%d AND ignore_word=0 AND (page_type='Page Content' or page_type='Post Content')", $post_id ) );
+		$spell_score = wpgcx_get_page_content_spell_rows( absint( $post_id ) );
 
-		if ( isset( $_GET['wpgc-scan-page'] ) ) {
-			if ( 'Spell Check' === $_GET['wpgc-scan-page'] ) {
-				$spellcheck_scanner = new Wpscx_Spellcheck_Scanner();
-				$spell_score        = $spellcheck_scanner->scan_single( $post_id ); }
-		}
-		if ( sizeof( (array) $score ) > 0 || sizeof( (array) $spell_score ) > 0 ) {
+		$wpgc_scan_page = isset( $_GET['wpgc-scan-page'] ) ? sanitize_text_field( wp_unslash( $_GET['wpgc-scan-page'] ) ) : '';
+		$show_proofread_stats =
+			sizeof( (array) $score ) > 0
+			|| sizeof( (array) $spell_score ) > 0
+			|| 'Spell Check' === $wpgc_scan_page
+			|| 'Gramme Check' === $wpgc_scan_page;
+
+		if ( $show_proofread_stats ) {
 			?>
 			<div class="wpgc-proofread-stats">
 			<div class="wpsc-editor-message"></div>
@@ -588,10 +922,10 @@ function wpgcx_publish_box() {
 																																																	</div>
 			<div><span class="wpgc-indicator-spelling"></span><strong>Spelling Errors:</strong> <?php echo esc_html( count( $spell_score ) ); ?></div>
 			</div>
-			<?php if ( isset( $_GET['wpgc-scan-page'] ) && 'Gramme Check' === $_GET['wpgc-scan-page'] ) { ?>
+			<?php if ( 'Gramme Check' === $wpgc_scan_page ) { ?>
 			<div style="color: #59c033;">Grammar check completed on this page</div>
 			<?php } ?>
-			<?php if ( isset( $_GET['wpgc-scan-page'] ) && 'Spell Check' === $_GET['wpgc-scan-page'] ) { ?>
+			<?php if ( 'Spell Check' === $wpgc_scan_page ) { ?>
 			<div class="wpgc-success-message">Spelling check completed on this page</div>
 			<?php } ?>
 			<div class="wpgc-proofread-buttons">
@@ -664,8 +998,11 @@ function wpgcx_check_scan_progress() {
 
 	$scan_in_progress = false;
 
-	if ( 'true' === $check_page[0]->option_value || 'true' === $check_post[0]->option_value ) {
-		$scan_finished = true;
+	if ( ! empty( $check_page[0]->option_value ) && 'true' === $check_page[0]->option_value ) {
+		$scan_in_progress = true;
+	}
+	if ( ! empty( $check_post[0]->option_value ) && 'true' === $check_post[0]->option_value ) {
+		$scan_in_progress = true;
 	}
 
 	return $scan_in_progress;
@@ -704,9 +1041,7 @@ function wpgcx_finish_scan() {
 	$options_table = $wpdb->prefix . 'spellcheck_grammar_options';
 	$sql_count     = 0;
 
-	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string 'spellcheck_grammar_options'. Query contains no user input.
-	$settings = $wpdb->get_results( 'SELECT option_value FROM ' . $options_table );
-	if ( 'Entire Site' !== $settings[7]->option_value ) {
+	if ( 'Entire Site' !== wpscx_get_grammar_option_value_by_name( 'last_scan_type' ) ) {
 		return false;
 	}
 
@@ -733,4 +1068,6 @@ function wpgcx_finish_scan() {
 
 add_action( 'wp_ajax_results_gc', 'wpgcx_scan_function' );
 add_action( 'wp_ajax_finish_scan_gc', 'wpgcx_finish_scan' );
+add_action( 'wp_ajax_wpgcx_editor_ignore_word', 'wpgcx_ajax_editor_ignore_word' );
+add_action( 'wp_ajax_wpgcx_editor_add_dictionary', 'wpgcx_ajax_editor_add_dictionary' );
 ?>

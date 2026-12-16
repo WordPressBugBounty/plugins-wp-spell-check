@@ -238,120 +238,7 @@ jQuery(document).ready(function () {
     });
   });
 
-  jQuery(".wpsc-edit-seo-button").on("click", function (event) {
-    event.preventDefault();
-    var parent = jQuery(this).closest(".wpsc-row");
-    var old_word = jQuery(this).attr("id").split("-")[2];
-    var old_word_id = jQuery(this).closest("tr").attr("id").split("-")[2];
-    var page_name = jQuery("#wpsc-row-" + old_word_id)
-      .find("#wpsc-page-name")
-      .attr("page"); // Get the page ID
-    var page_type = jQuery("#wpsc-row-" + old_word_id)
-      .find(".wpsc-edit-seo-button")
-      .attr("page_type"); // Get the page type
-    var page_title = jQuery("#wpsc-row-" + old_word_id)
-      .find("#wpsc-page-name")
-      .attr("title"); // Get the page Title
-
-    var parent_id = parent.attr("id").split("-")[2];
-    var suggest_id = jQuery("#wpsc-suggest-row-" + parent_id).closest("tr");
-    wpscx_hide_editor(suggest_id);
-    var suggest_id = jQuery("#wpsc-edit-row-" + parent_id).closest("tr");
-    wpscx_hide_editor(suggest_id);
-    var suggest_id = jQuery("#wpsc-edit-seo-row-" + parent_id).closest("tr");
-    wpscx_hide_editor(suggest_id);
-
-    if (old_word == "Empty Field") {
-      wpscx_show_editor_seo(
-        parent_id,
-        "",
-        old_word_id,
-        page_name,
-        page_type,
-        page_title
-      );
-    } else {
-      wpscx_show_editor_seo(
-        parent_id,
-        old_word,
-        old_word_id,
-        page_name,
-        page_type,
-        page_title
-      );
-    }
-    jQuery("[type=checkbox][value=" + parent_id + "]").prop("checked", false);
-
-    jQuery(this).closest(".Edit").addClass("wpsc-highlight-row");
-    jQuery("#wpsc-row-" + parent_id + " span:not(.Edit)").removeClass(
-      "wpsc-highlight-row"
-    );
-    jQuery("#wpsc-row-" + parent_id + " span:not(.Edit)").addClass(
-      "wpsc-unselected-row"
-    );
-    jQuery("#wpsc-row-" + parent_id + " .Edit").removeClass(
-      "wpsc-unselected-row"
-    );
-
-    jQuery(".wpsc-cancel-button").on("click", function () {
-      var parent = jQuery(this).closest("tr");
-      wpscx_hide_editor(parent);
-      var parent_id = jQuery(this).closest("tr").attr("id").split("-")[3];
-      jQuery("#wpsc-row-" + parent_id + " .Edit").removeClass(
-        "wpsc-highlight-row"
-      );
-      jQuery("#wpsc-row-" + parent_id + " span").removeClass(
-        "wpsc-unselected-row"
-      );
-    });
-
-    if (typeof wpscx_seoListener === "function") {
-      wpscx_seoListener();
-    }
-
-    jQuery(document).ready(function () {
-      var mouseover_visible_edit = false;
-      jQuery(".wpsc-mouseover-pro-feature-3")
-        .on("mouseenter", function () {
-          jQuery(".wpsc-mouseover-text-pro-feature-3").css("z-index", "100");
-          jQuery(".wpsc-mouseover-text-pro-feature-3").animate(
-            { opacity: 1.0 },
-            400,
-            function () {
-              mouseover_visible_edit = true;
-            }
-          );
-        })
-        .on("mouseleave", function () {
-          jQuery(".wpsc-mouseover-text-pro-feature-3").css("z-index", "-100");
-          jQuery(".wpsc-mouseover-text-pro-feature-3").animate(
-            { opacity: 0 },
-            400
-          );
-          mouseover_visible_edit = false;
-        });
-      jQuery(".wpsc-mouseover-pro-feature-3").on("click", function () {
-        if (!mouseover_visible_edit) {
-          jQuery(".wpsc-mouseover-text-pro-feature-3").stop();
-          jQuery(".wpsc-mouseover-text-pro-feature-3").css("z-index", "100");
-          jQuery(".wpsc-mouseover-text-pro-feature-3").animate(
-            { opacity: 1.0 },
-            400,
-            function () {
-              mouseover_visible_edit = true;
-            }
-          );
-        } else {
-          jQuery(".wpsc-mouseover-text-pro-feature-3").css("z-index", "-100");
-          jQuery(".wpsc-mouseover-text-pro-feature-3").animate(
-            { opacity: 0 },
-            400
-          );
-          mouseover_visible_edit = false;
-        }
-      });
-    });
-  });
+  wpscx_bind_edit_seo_button();
 
   jQuery(".wpsc-suggest-button").on("click", function (event) {
     event.preventDefault();
@@ -486,19 +373,21 @@ jQuery(document).ready(function () {
     );
   });
 
-  jQuery(".wpsc-cancel-button").on("click", function (event) {
-    event.preventDefault();
+  jQuery(document)
+    .off("click.wpscCancel", ".wpsc-cancel-button")
+    .on("click.wpscCancel", ".wpsc-cancel-button", function (event) {
+      event.preventDefault();
 
-    var parent = jQuery(this).closest("tr");
-    wpscx_hide_editor(parent);
-    var parent_id = jQuery(this).closest("tr").attr("id").split("-")[3];
-    jQuery("#wpsc-row-" + parent_id + " .Edit").removeClass(
-      "wpsc-highlight-row"
-    );
-    jQuery("#wpsc-row-" + parent_id + " span").removeClass(
-      "wpsc-unselected-row"
-    );
-  });
+      var parent = jQuery(this).closest("tr");
+      wpscx_hide_editor(parent);
+      var parent_id = wpscx_parent_id_from_editor_tr(parent);
+      jQuery("#wpsc-row-" + parent_id + " .Edit").removeClass(
+        "wpsc-highlight-row"
+      );
+      jQuery("#wpsc-row-" + parent_id + " span").removeClass(
+        "wpsc-unselected-row"
+      );
+    });
 
   jQuery(".wpsc-update-button").on("click", function () {
     var old_word_id = jQuery(this).closest("tr").attr("id").split("-")[3];
@@ -778,7 +667,61 @@ jQuery(document).ready(function () {
   });
 });
 
-function wpscx_connect_listeners_empty() {}
+function wpscx_bind_edit_seo_button() {
+  jQuery(".wpsc-edit-seo-button")
+    .off("click.wpscEditSeo")
+    .on("click.wpscEditSeo", function (event) {
+      event.preventDefault();
+      var parent = jQuery(this).closest(".wpsc-row");
+      var old_word = jQuery(this).attr("id").split("-")[2];
+      var old_word_id = jQuery(this).closest("tr").attr("id").split("-")[2];
+      var page_name = jQuery("#wpsc-row-" + old_word_id)
+        .find("#wpsc-page-name")
+        .attr("page");
+      var page_type = jQuery("#wpsc-row-" + old_word_id)
+        .find(".wpsc-edit-seo-button")
+        .attr("page_type");
+      var page_title = jQuery("#wpsc-row-" + old_word_id)
+        .find("#wpsc-page-name")
+        .attr("title");
+
+      var parent_id = parent.attr("id").split("-")[2];
+      wpscx_hide_editor(
+        jQuery("#wpsc-suggest-row-" + parent_id).closest("tr")
+      );
+      wpscx_hide_editor(jQuery("#wpsc-edit-row-" + parent_id).closest("tr"));
+      wpscx_hide_editor(
+        jQuery("#wpsc-edit-seo-row-" + parent_id).closest("tr")
+      );
+
+      wpscx_open_empty_seo_editor(
+        parent_id,
+        old_word,
+        old_word_id,
+        page_name,
+        page_type,
+        page_title,
+        parent
+      );
+      jQuery("[type=checkbox][value=" + parent_id + "]").prop("checked", false);
+
+      jQuery(this).closest(".Edit").addClass("wpsc-highlight-row");
+      jQuery("#wpsc-row-" + parent_id + " span:not(.Edit)").removeClass(
+        "wpsc-highlight-row"
+      );
+      jQuery("#wpsc-row-" + parent_id + " span:not(.Edit)").addClass(
+        "wpsc-unselected-row"
+      );
+      jQuery("#wpsc-row-" + parent_id + " .Edit").removeClass(
+        "wpsc-unselected-row"
+      );
+    });
+}
+
+function wpscx_connect_listeners_empty() {
+  wpscx_bind_empty_group_edit_button();
+  wpscx_bind_edit_seo_button();
+}
 
 function wpscx_connect_listeners() {
   jQuery(".wpsc-add-checkbox").on("click", function (event) {
@@ -922,118 +865,6 @@ function wpscx_connect_listeners() {
         "wpsc-unselected-row"
       );
     });
-
-    jQuery(document).ready(function () {
-      var mouseover_visible_edit = false;
-      jQuery(".wpsc-mouseover-pro-feature-3")
-        .on("mouseenter", function () {
-          jQuery(".wpsc-mouseover-text-pro-feature-3").css("z-index", "100");
-          jQuery(".wpsc-mouseover-text-pro-feature-3").animate(
-            { opacity: 1.0 },
-            400,
-            function () {
-              mouseover_visible_edit = true;
-            }
-          );
-        })
-        .on("mouseleave", function () {
-          jQuery(".wpsc-mouseover-text-pro-feature-3").css("z-index", "-100");
-          jQuery(".wpsc-mouseover-text-pro-feature-3").animate(
-            { opacity: 0 },
-            400
-          );
-          mouseover_visible_edit = false;
-        });
-      jQuery(".wpsc-mouseover-pro-feature-3").on("click", function () {
-        if (!mouseover_visible_edit) {
-          jQuery(".wpsc-mouseover-text-pro-feature-3").stop();
-          jQuery(".wpsc-mouseover-text-pro-feature-3").css("z-index", "100");
-          jQuery(".wpsc-mouseover-text-pro-feature-3").animate(
-            { opacity: 1.0 },
-            400,
-            function () {
-              mouseover_visible_edit = true;
-            }
-          );
-        } else {
-          jQuery(".wpsc-mouseover-text-pro-feature-3").css("z-index", "-100");
-          jQuery(".wpsc-mouseover-text-pro-feature-3").animate(
-            { opacity: 0 },
-            400
-          );
-          mouseover_visible_edit = false;
-        }
-      });
-    });
-  });
-
-  jQuery(".wpsc-edit-seo-button").on("click", function (event) {
-    event.preventDefault();
-    var parent = jQuery(this).closest(".wpsc-row");
-    var old_word = jQuery(this).attr("id").split("-")[2];
-    var old_word_id = jQuery(this).closest("tr").attr("id").split("-")[2];
-    var page_name = jQuery("#wpsc-row-" + old_word_id)
-      .find("#wpsc-page-name")
-      .attr("page"); // Get the page ID
-    var page_type = jQuery("#wpsc-row-" + old_word_id)
-      .find(".wpsc-edit-seo-button")
-      .attr("page_type"); // Get the page type
-    var page_title = jQuery("#wpsc-row-" + old_word_id)
-      .find("#wpsc-page-name")
-      .attr("title"); // Get the page Title
-
-    var parent_id = parent.attr("id").split("-")[2];
-    var suggest_id = jQuery("#wpsc-suggest-row-" + parent_id).closest("tr");
-    wpscx_hide_editor(suggest_id);
-    var suggest_id = jQuery("#wpsc-edit-row-" + parent_id).closest("tr");
-    wpscx_hide_editor(suggest_id);
-    if (old_word == "Empty Field") {
-      wpscx_show_editor_seo(
-        parent_id,
-        "",
-        old_word_id,
-        page_name,
-        page_type,
-        page_title
-      );
-    } else {
-      wpscx_show_editor_seo(
-        parent_id,
-        old_word,
-        old_word_id,
-        page_name,
-        page_type,
-        page_title
-      );
-    }
-    jQuery("[type=checkbox][value=" + parent_id + "]").prop("checked", false);
-
-    jQuery(this).closest(".Edit").addClass("wpsc-highlight-row");
-    jQuery("#wpsc-row-" + parent_id + " span:not(.Edit)").removeClass(
-      "wpsc-highlight-row"
-    );
-    jQuery("#wpsc-row-" + parent_id + " span:not(.Edit)").addClass(
-      "wpsc-unselected-row"
-    );
-    jQuery("#wpsc-row-" + parent_id + " .Edit").removeClass(
-      "wpsc-unselected-row"
-    );
-
-    jQuery(".wpsc-cancel-button").on("click", function () {
-      var parent = jQuery(this).closest("tr");
-      wpscx_hide_editor(parent);
-      var parent_id = jQuery(this).closest("tr").attr("id").split("-")[3];
-      jQuery("#wpsc-row-" + parent_id + " .Edit").removeClass(
-        "wpsc-highlight-row"
-      );
-      jQuery("#wpsc-row-" + parent_id + " span").removeClass(
-        "wpsc-unselected-row"
-      );
-    });
-
-    if (typeof wpscx_seoListener === "function") {
-      wpscx_seoListener();
-    }
 
     jQuery(document).ready(function () {
       var mouseover_visible_edit = false;
@@ -1304,6 +1135,186 @@ function wpscx_show_editor(
   wpscx_add_event_handlers();
 }
 
+function wpscx_empty_seo_types_for_bucket(bucket) {
+  if (bucket === "seo_post") {
+    return { title: "SEO Post Title", desc: "SEO Post Description" };
+  }
+  return { title: "SEO Page Title", desc: "SEO Page Description" };
+}
+
+function wpscx_open_empty_seo_editor(
+  parent_id,
+  old_word,
+  old_word_id,
+  page_name,
+  page_type,
+  page_title,
+  parent
+) {
+  var groupMeta = null;
+  try {
+    groupMeta = JSON.parse(
+      jQuery("#wpsc-row-" + parent_id).attr("data-wpsc-empty-group") || "null"
+    );
+  } catch (groupErr) {
+    groupMeta = null;
+  }
+  if (
+    page_type === "SEO Page Title & Description" ||
+    page_type === "SEO Post Title & Description"
+  ) {
+    wpscx_show_editor_seo_combined(
+      parent_id,
+      old_word_id,
+      page_name,
+      page_type,
+      page_title,
+      groupMeta
+    );
+    return;
+  }
+  if (old_word == "Empty Field") {
+    wpscx_show_editor_seo(
+      parent_id,
+      "",
+      old_word_id,
+      page_name,
+      page_type,
+      page_title
+    );
+  } else {
+    wpscx_show_editor_seo(
+      parent_id,
+      old_word,
+      old_word_id,
+      page_name,
+      page_type,
+      page_title
+    );
+  }
+}
+
+function wpscx_show_editor_seo_combined(
+  parent_id,
+  old_word_id,
+  page_name,
+  page_type,
+  page_title,
+  groupMeta
+) {
+  var parent = jQuery("#wpsc-row-" + parent_id),
+    editor_id = "wpsc-edit-seo-row-" + parent_id,
+    edit_row;
+
+  jQuery("#" + editor_id).remove();
+  edit_row = jQuery("#wpsc-editor-row-seo-combined")
+    .clone(true)
+    .attr("id", editor_id);
+  edit_row.toggleClass("alternate", parent.hasClass("alternate"));
+
+  var bucket = groupMeta && groupMeta.bucket ? groupMeta.bucket : "seo_page";
+  var types = wpscx_empty_seo_types_for_bucket(bucket);
+  var members = {};
+  jQuery.each((groupMeta && groupMeta.members) || [], function (_, member) {
+    members[member.page_type] = member.id;
+  });
+  var prefill = (groupMeta && groupMeta.prefill) || {};
+
+  edit_row.find(".wpsc-mass-edit-chk").attr("value", old_word_id);
+  parent.after(edit_row);
+  edit_row.show();
+
+  var html = edit_row.html();
+  html = html.replace("%TYPE%", page_type);
+  html = html.replace("%TITLE%", page_title);
+  edit_row.html(html);
+
+  edit_row.find(".wpsc-combined-title-type").val(types.title);
+  edit_row.find(".wpsc-combined-desc-type").val(types.desc);
+  edit_row.find('input[name="edit_page_type_combined[]"]').val(page_type);
+  edit_row.find('input[name="edit_page_name_combined[]"]').val(page_name);
+  edit_row.find(".wpsc-combined-title-id").val(members[types.title] || "");
+  edit_row.find(".wpsc-combined-desc-id").val(members[types.desc] || "");
+  edit_row.find(".edit-seo-title").val(prefill.title || "");
+  edit_row.find(".edit-seo-desc").val(prefill.description || "");
+  edit_row.find(".edit-seo-title, .edit-seo-desc").trigger("input");
+  edit_row.find('input[name="edit_page_name[]"]').val(page_name);
+  edit_row
+    .find(".wpsc-generate-seo-button")
+    .val("Generate SEO Title & Description with AI");
+  wpscx_apply_openai_generate_button_state(edit_row);
+  wpscx_add_event_handlers();
+}
+
+function wpscx_show_editor_media_group(
+  parent_id,
+  page_name,
+  page_title,
+  groupMeta
+) {
+  var parent = jQuery("#wpsc-row-" + parent_id),
+    editor_id = "wpsc-edit-media-row-" + parent_id,
+    edit_row;
+
+  edit_row = jQuery("#wpsc-editor-row-media").clone(true).attr("id", editor_id);
+  edit_row.toggleClass("alternate", parent.hasClass("alternate"));
+
+  var fieldsWrap = edit_row.find(".wpsc-media-group-fields");
+  var proto = edit_row.find(".wpsc-media-group-field-prototype");
+  fieldsWrap.empty();
+  var prefill = (groupMeta && groupMeta.prefill) || {};
+  jQuery.each((groupMeta && groupMeta.members) || [], function (_, member) {
+    var block = proto.clone();
+    block.removeClass("wpsc-media-group-field-prototype");
+    block.css("display", "block");
+    block.find(".wpsc-media-field-label strong").text(member.page_type);
+    block
+      .find(".wpsc-edit-field")
+      .val(prefill[member.page_type] ? prefill[member.page_type] : "");
+    block.find('[name="edit_page_name[]"]').val(page_name);
+    block.find('[name="edit_page_type[]"]').val(member.page_type);
+    block.find('[name="edit_old_word_id[]"]').val(member.id);
+    fieldsWrap.append(block);
+  });
+
+  var heading = edit_row.find("h4").text();
+  edit_row.find("h4").text(heading.replace("%TITLE%", page_title));
+  parent.after(edit_row);
+  edit_row.show();
+  wpscx_add_event_handlers();
+}
+
+function wpscx_bind_empty_group_edit_button() {
+  jQuery(".wpsc-edit-group-button")
+    .off("click.wpscGroupEdit")
+    .on("click.wpscGroupEdit", function (event) {
+      event.preventDefault();
+      var parent = jQuery(this).closest(".wpsc-row");
+      var old_word_id = jQuery(this).closest("tr").attr("id").split("-")[2];
+      var page_name = jQuery("#wpsc-row-" + old_word_id)
+        .find("#wpsc-page-name")
+        .attr("page");
+      var page_title = jQuery("#wpsc-row-" + old_word_id)
+        .find("#wpsc-page-name")
+        .attr("title");
+      var parent_id = parent.attr("id").split("-")[2];
+      var groupMeta = null;
+      try {
+        groupMeta = JSON.parse(parent.attr("data-wpsc-empty-group") || "null");
+      } catch (metaErr) {
+        groupMeta = null;
+      }
+      var mediaRow = jQuery("#wpsc-edit-media-row-" + parent_id).closest("tr");
+      wpscx_hide_editor(mediaRow);
+      wpscx_show_editor_media_group(
+        parent_id,
+        page_name,
+        page_title,
+        groupMeta
+      );
+    });
+}
+
 // Display the editor for a single word for SEO Title or Description, with OpenAI generation button
 function wpscx_show_editor_seo(
   parent_id,
@@ -1322,6 +1333,7 @@ function wpscx_show_editor_seo(
   // wpscx_hide_editor(jQuery(this));
   // });
 
+  jQuery("#" + editor_id).remove();
   // Create edit field for the selected word
   edit_row = jQuery("#wpsc-editor-row-seo").clone(true).attr("id", editor_id);
   edit_row.toggleClass("alternate", parent.hasClass("alternate"));
@@ -1362,7 +1374,9 @@ function wpscx_show_editor_seo(
 
   edit_row.html(edit_row.html().replace("%TYPE%", page_type));
   edit_row.html(edit_row.html().replace("%TITLE%", page_title));
-  if (page_type == "SEO Post Title" || page_type == "SEO Page Title") {
+  var is_seo_title = edit_row.find("input[type=text]").hasClass("edit-seo-title");
+  var is_seo_desc = edit_row.find("input[type=text]").hasClass("edit-seo-desc");
+  if (is_seo_title) {
     edit_row
       .find(".wpsc-generate-seo-button")
       .val("Generate SEO Title with AI");
@@ -1375,11 +1389,7 @@ function wpscx_show_editor_seo(
           "A SEO Title should be between 50 and 70 characters long"
         )
     );
-  }
-  if (
-    page_type == "SEO Post Description" ||
-    page_type == "SEO Page Description"
-  ) {
+  } else if (is_seo_desc) {
     edit_row
       .find(".wpsc-generate-seo-button")
       .val("Generate SEO Description with AI");
@@ -1392,6 +1402,9 @@ function wpscx_show_editor_seo(
           "A SEO Description should be between 120 and 160 characters long"
         )
     );
+  }
+  if (is_seo_title || is_seo_desc) {
+    edit_row.find("input[type=text]").trigger("input");
   }
   wpscx_apply_openai_generate_button_state(edit_row);
   wpscx_add_event_handlers();
@@ -1416,6 +1429,7 @@ function wpscx_apply_openai_generate_button_state(edit_row) {
 }
 
 function wpscx_add_event_handlers() {
+  wpscx_bind_empty_group_edit_button();
   jQuery(".edit-seo-title").on("keydown", function () {
     if (jQuery(this).attr("value").length > 56) {
       jQuery(this).css("color", "red");
@@ -1500,6 +1514,16 @@ function wpscx_hide_editor(parent_id) {
     : jQuery("#wpsc-edit-row" + parent_id);
   // alert('test');
   edit_row.remove();
+}
+
+function wpscx_parent_id_from_editor_tr(editor_tr) {
+  var rowId = jQuery(editor_tr).attr("id") || "";
+  var match = rowId.match(/^wpsc-(?:edit-seo|edit-media|edit)-row-(\d+)$/);
+  if (match) {
+    return match[1];
+  }
+  var parts = rowId.split("-");
+  return parts[3] || "";
 }
 
 // Used to retrieve URL parameters

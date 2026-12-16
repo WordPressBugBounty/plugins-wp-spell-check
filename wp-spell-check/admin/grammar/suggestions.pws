@@ -9,13 +9,10 @@ evaluate:check,test
 implement:carry out,make,start,add
 monitor:check,watch
 capability:ability
-evaluate:check,test
 individual:person,personal
 objective:aim,goal
 in which:where
 currently:now
-in order to:to
-implement:carry out,make,start,add
 determine:decide,figure,find
 obtain:get
 achieve:do,make,meet
@@ -25,7 +22,7 @@ initiate:start
 utilize:use
 ensure:make sure
 to address:to discuss
-indentify:find,name,show
+identify:find,name,show
 concerning:about,on
 regarding:about,of,on
 submit:give,send
@@ -40,16 +37,15 @@ expertise:ability
 possess:have,own
 minimum:least
 probability:chance
-it is essential:need to=
+it is essential:need to
 demonstrate:show,prove
 image:reputation
 reduce:cut
 consolidate:combine,join
 to access:to use, to reach, to get access to
 allocate:divide
-immediatelyt able:ready to be
+immediately able:ready to be
 modify:change
-provide us with:give us
 provide you with:give you,offer you
 disclose:show
 perform:do
@@ -89,7 +85,7 @@ contains:has
 indicate:show,write down
 set forth in:in
 participate:take part
-circumvent:avoied,get around
+circumvent:avoid,get around
 terminate:end,stop
 maximum:most
 incorporate:join,merge
@@ -102,7 +98,6 @@ your feedback:your opinion,your reaction
 desire:want,wish
 innovative:creative
 in terms of:about
-therefore:(omit)
 the end result:the result
 real time:real-time
 follow up:follow-up
@@ -193,7 +188,7 @@ mustve:must've,must have
 oclock:o'clock,of the clock
 neer-do-well:ne'er-do-well,never-do-well
 cat-o-nine-tails:cat-o'-nine-tails,cat-of-nine-tails
-jack-o-lantern:jack-o'-lantern,jack-of-the-latern
+jack-o-lantern:jack-o'-lantern,jack-of-the-lantern
 will-o-the-wisp:will-o'-the-wisp,will-of-the-wisp
 twas:'twas,it was
 will be directed
@@ -204,7 +199,6 @@ is advised
 is provided
 to be
 are committed
-is provided
 are being obtained
 are being met
 is offered
@@ -262,7 +256,6 @@ has the ability
 the development of
 require a constant
 the significance of
-the importance of
 the establishment of
 have the ability
 in connection with
@@ -272,7 +265,6 @@ the termination of
 in the interpretation of
 a conversation with
 has the capability
-make a difference
 countless hours
 prior to
 this day and age

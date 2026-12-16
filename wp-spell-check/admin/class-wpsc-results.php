@@ -254,35 +254,40 @@ class Wpscx_Table extends WP_List_Table {
 		if ( 'Empty Field' === $item['word'] ) {
 			if ( WPSCX_PAGE === $item['page_type'] || WPSCX_SLUG === $item['page_type'] || WPSCX_TAG === $item['page_type'] || WPSCX_CAT === $item['page_type'] ) {
 				$actions = array(
-					'Ignore' => sprintf( '<input type="checkbox" class="wpsc-ignore-checkbox" name="ignore-word[]" value="' . $item['id'] . '" />Ignore' ),
+					'Ignore' => wpscx_empty_ignore_checkbox_html( $item ),
 				);
-			} elseif ( 'SEO Page Description' === $item['page_type'] || 'SEO Page Title' === $item['page_type'] || 'SEO Post Description' === $item['page_type'] || 'SEO Post Title' === $item['page_type'] ) {
+			} elseif ( 'SEO Page Description' === $item['page_type'] || 'SEO Page Title' === $item['page_type'] || 'SEO Post Description' === $item['page_type'] || 'SEO Post Title' === $item['page_type'] || 'SEO Page Title & Description' === $item['page_type'] || 'SEO Post Title & Description' === $item['page_type'] ) {
 				$actions = array(
 					'Edit'   => sprintf( '<a href="#" class="wpsc-edit-seo-button" page_type="' . $item['page_type'] . '" id="wpsc-word-' . $item['word'] . '">Edit</a>' ),
-					'Ignore' => sprintf( '<input type="checkbox" class="wpsc-ignore-checkbox" name="ignore-word[]" value="' . $item['id'] . '" />Ignore' ),
+					'Ignore' => wpscx_empty_ignore_checkbox_html( $item ),
+				);
+			} elseif ( 'Media Empty Fields' === $item['page_type'] ) {
+				$actions = array(
+					'Edit'   => sprintf( '<a href="#" class="wpsc-edit-group-button" page_type="' . $item['page_type'] . '" id="wpsc-word-' . $item['word'] . '">Edit</a>' ),
+					'Ignore' => wpscx_empty_ignore_checkbox_html( $item ),
 				);
 			} else {
 				$actions = array(
 					'Edit'   => sprintf( '<a href="#" class="wpsc-edit-button" page_type="' . $item['page_type'] . '" id="wpsc-word-' . $item['word'] . '">Edit</a>' ),
-					'Ignore' => sprintf( '<input type="checkbox" class="wpsc-ignore-checkbox" name="ignore-word[]" value="' . $item['id'] . '" />Ignore' ),
+					'Ignore' => wpscx_empty_ignore_checkbox_html( $item ),
 				);
 			}
 		} elseif ( WPSCX_PAGE === $item['page_type'] || WPSCX_SLUG === $item['page_type'] || WPSCX_TAG === $item['page_type'] || WPSCX_CAT === $item['page_type'] ) {
 			$actions = array(
-				'Ignore'            => sprintf( '<input type="checkbox" class="wpsc-ignore-checkbox" name="ignore-word[]" value="' . $item['id'] . '" />Ignore' ),
-				'Add to Dictionary' => sprintf( '<input type="checkbox" class="wpsc-add-checkbox" name="add-word[]" value="' . $item['id'] . '" />Add to Dictionary' ),
+				'Ignore'            => sprintf( '<input type="checkbox" class="wpsc-ignore-checkbox" name="ignore-word[]" value="' . $item['id'] . '" /> Ignore' ),
+				'Add to Dictionary' => sprintf( '<input type="checkbox" class="wpsc-add-checkbox" name="add-word[]" value="' . $item['id'] . '" /> Add to Dictionary' ),
 			);
 		} elseif ( $hasSuggestions ) {
 			$actions = array(
-				'Ignore'             => sprintf( '<input type="checkbox" class="wpsc-ignore-checkbox" name="ignore-word[]" value="' . $item['id'] . '" />Ignore' ),
-				'Add to Dictionary'  => sprintf( '<input type="checkbox" class="wpsc-add-checkbox" name="add-word[]" value="' . $item['id'] . '" />Add to Dictionary' ),
+				'Ignore'             => sprintf( '<input type="checkbox" class="wpsc-ignore-checkbox" name="ignore-word[]" value="' . $item['id'] . '" /> Ignore' ),
+				'Add to Dictionary'  => sprintf( '<input type="checkbox" class="wpsc-add-checkbox" name="add-word[]" value="' . $item['id'] . '" /> Add to Dictionary' ),
 				'Suggested Spelling' => sprintf( '<br><a href="#" class="wpsc-suggest-button" suggestions="' . $suggestions[0] . '-' . $suggestions[1] . '-' . $suggestions[2] . '-' . $suggestions[3] . '">Suggested Spelling</a>' ),
 				'Edit'               => sprintf( '<a href="#" class="wpsc-edit-button" page_type="' . $item['page_type'] . '" id="wpsc-word-' . str_replace( '%', '%%', $item['word'] ) . '">Edit</a>' ),
 			);
 		} else {
 			$actions = array(
-				'Ignore'             => sprintf( '<input type="checkbox" class="wpsc-ignore-checkbox" name="ignore-word[]" value="' . $item['id'] . '" />Ignore' ),
-				'Add to Dictionary'  => sprintf( '<input type="checkbox" class="wpsc-add-checkbox" name="add-word[]" value="' . $item['id'] . '" />Add to Dictionary' ),
+				'Ignore'             => sprintf( '<input type="checkbox" class="wpsc-ignore-checkbox" name="ignore-word[]" value="' . $item['id'] . '" /> Ignore' ),
+				'Add to Dictionary'  => sprintf( '<input type="checkbox" class="wpsc-add-checkbox" name="add-word[]" value="' . $item['id'] . '" /> Add to Dictionary' ),
 				'Suggested Spelling' => sprintf( '<br><span style="color: grey;">Suggested Spelling</span>' ),
 				'Edit'               => sprintf( '<a href="#" class="wpsc-edit-button" page_type="' . $item['page_type'] . '" id="wpsc-word-' . str_replace( '%', '%%', $item['word'] ) . '">Edit</a>' ),
 			);
@@ -366,7 +371,7 @@ class Wpscx_Table extends WP_List_Table {
 		} else {
 			$output = '<a href="' . esc_url( $link ) . '" id="wpsc-page-name" page="' . esc_attr( $item['page_id'] ) . '" title="' . esc_attr( $item['page_name'] ) . '" target="_blank">View</a>';
 		}
-		if ( ( 'WooCommerce Product Excerpt' === $item['page_type'] || 'WooCommerce Product Title' === $item['page_type'] || 'WooCommerce Product Short Description' === $item['page_type'] || 'WooCommerce Category Title' === $item['page_type'] || 'WooCommerce Category Description' === $item['page_type'] || 'WooCommerce Tag Title' === $item['page_type'] || 'WooCommerce Tag Description' === $item['page_type'] || 'WooCommerce Product Name' === $item['page_type'] || 'Page Title' === $item['page_type'] || 'Post Title' === $item['page_type'] || 'Yoast SEO Page Description' === $item['page_type'] || 'All in One SEO Page Description' === $item['page_type'] || 'SEO Page Description' === $item['page_type'] || 'Yoast SEO Page Title' === $item['page_type'] || 'All in One SEO Page Title' === $item['page_type'] || 'SEO Page Title' === $item['page_type'] || 'Yoast SEO Post Description' === $item['page_type'] || 'All in One SEO Post Description' === $item['page_type'] || 'SEO Post Description' === $item['page_type'] || 'Yoast SEO Post Title' === $item['page_type'] || 'All in One SEO Post Title' === $item['page_type'] || 'SEO Post Title' === $item['page_type'] || 'Yoast SEO Media Description' === $item['page_type'] || 'All in One SEO Media Description' === $item['page_type'] || 'SEO Media Description' === $item['page_type'] || 'Yoast SEO Media Title' === $item['page_type'] || 'All in One SEO Media Title' === $item['page_type'] || 'SEO Media Title' === $item['page_type'] ) && 'Empty Field' === $item['word'] ) {
+		if ( ( 'WooCommerce Product Excerpt' === $item['page_type'] || 'WooCommerce Product Title' === $item['page_type'] || 'WooCommerce Product Short Description' === $item['page_type'] || 'WooCommerce Category Title' === $item['page_type'] || 'WooCommerce Category Description' === $item['page_type'] || 'WooCommerce Tag Title' === $item['page_type'] || 'WooCommerce Tag Description' === $item['page_type'] || 'WooCommerce Product Name' === $item['page_type'] || 'Page Title' === $item['page_type'] || 'Post Title' === $item['page_type'] || 'Yoast SEO Page Description' === $item['page_type'] || 'All in One SEO Page Description' === $item['page_type'] || 'SEO Page Description' === $item['page_type'] || 'Yoast SEO Page Title' === $item['page_type'] || 'All in One SEO Page Title' === $item['page_type'] || 'SEO Page Title' === $item['page_type'] || 'Yoast SEO Post Description' === $item['page_type'] || 'All in One SEO Post Description' === $item['page_type'] || 'SEO Post Description' === $item['page_type'] || 'Yoast SEO Post Title' === $item['page_type'] || 'All in One SEO Post Title' === $item['page_type'] || 'SEO Post Title' === $item['page_type'] || 'Yoast SEO Media Description' === $item['page_type'] || 'All in One SEO Media Description' === $item['page_type'] || 'SEO Media Description' === $item['page_type'] || 'Yoast SEO Media Title' === $item['page_type'] || 'All in One SEO Media Title' === $item['page_type'] || 'SEO Media Title' === $item['page_type'] || 'SEO Page Title & Description' === $item['page_type'] || 'SEO Post Title & Description' === $item['page_type'] || 'Media Empty Fields' === $item['page_type'] ) && 'Empty Field' === $item['word'] ) {
 			$output = '<a href="' . esc_url( wpscx_get_post_edit_url( (int) $item['page_id'] ) ) . '" id="wpsc-page-name" page="' . esc_attr( $item['page_id'] ) . '" title="' . esc_attr( $item['page_name'] ) . '" target="_blank">View</a>';
 		}
 
@@ -461,7 +466,13 @@ class Wpscx_Table extends WP_List_Table {
 		static $row_class = 'wpsc-row';
 		$row_class        = ( '' === $row_class ? ' class="alternate"' : '' );
 
-		echo '<tr class="wpsc-row' . ( '' !== $row_class ? ' alternate' : '' ) . '" id="wpsc-row-' . esc_attr( $item['id'] ) . '">';
+		$group_attr = '';
+		if ( ! empty( $item['group_meta'] ) ) {
+			$group_attr = ' data-wpsc-empty-group="' . esc_attr( wp_json_encode( $item['group_meta'] ) ) . '"';
+		}
+
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $group_attr is empty or built above with esc_attr( wp_json_encode( ... ) ).
+		echo '<tr class="wpsc-row' . ( '' !== $row_class ? ' alternate' : '' ) . '" id="wpsc-row-' . esc_attr( $item['id'] ) . '"' . $group_attr . '>';
 		$this->single_row_columns( $item );
 		echo '</tr>';
 	}
@@ -663,6 +674,7 @@ class Wpscx_Table extends WP_List_Table {
 			}
 			return $result;
 		}
+		$data = wpscx_group_empty_result_rows( $data );
 		usort( $data, 'usort_empty_reorder' );
 
 		if ( isset( $_GET['paged'] ) && $_GET['paged'] != 'undefined' ) {
@@ -956,14 +968,10 @@ function wpscx_admin_render() {
 		$pro_words = $settings[21]->option_value;
 	}
 	$total_word_count = $settings[22]->option_value;
-	$literacy_factor  = $settings[64]->option_value;
+	$literacy_factor = wpscx_get_option_value_by_name( 'literary_factor' );
 
-	if ( $check_scan && '' === $scan_message && isset( $settings[45]->option_value ) ) {
-		$last_type = $settings[45]->option_value;
-		// last_scan_type may be a string (e.g. "Posts") or legacy array of objects; avoid reading ->option_value on string.
-		$last_type_label = is_array( $last_type ) && isset( $last_type[0] ) && is_object( $last_type[0] ) && isset( $last_type[0]->option_value )
-			? $last_type[0]->option_value
-			: ( is_array( $last_type ) && isset( $last_type[0] ) ? (string) $last_type[0] : (string) $last_type );
+	if ( $check_scan && '' === $scan_message ) {
+		$last_type_label = wpscx_get_option_value_by_name( 'last_scan_type' );
 		if ( 'Tag Titles' === $last_type_label ) {
 			$last_type_label = 'Tags';
 		} elseif ( 'Category Titles' === $last_type_label ) {
@@ -985,7 +993,7 @@ function wpscx_admin_render() {
 		}
 	}
 
-	$scan_type = $settings[45]->option_value;
+	$scan_type = wpscx_get_option_value_by_name( 'last_scan_type' );
 	if ( 'Tag Titles' === $scan_type ) {
 		$scan_type = 'Tags';
 	} elseif ( 'Category Titles' === $scan_type ) {
@@ -994,9 +1002,9 @@ function wpscx_admin_render() {
 
 	$post_status = array( 'publish', 'draft' );
 
-	$page_scan  = $settings[28]->option_value;
-	$post_scan  = $settings[29]->option_value;
-	$media_scan = $settings[32]->option_value;
+	$page_scan  = wpscx_get_option_value_by_name( 'page_count' );
+	$post_scan  = wpscx_get_option_value_by_name( 'post_count' );
+	$media_scan = wpscx_get_option_value_by_name( 'media_count' );
 
 	$post_scan_count = $post_scan;
 
@@ -1011,6 +1019,7 @@ function wpscx_admin_render() {
 			'adminUrl'            => admin_url(),
 			'ajaxUrl'             => admin_url( WPSC_ADMIN_AJAX ),
 			'checkScan'           => $check_scan ? true : false,
+			'resumedScanType'     => $check_scan ? wpscx_get_option_value_by_name( 'last_scan_type' ) : '',
 			'autoClickEntireSite' => ( isset( $_GET['action'] ) && isset( $_GET['submit'] ) && 'check' === $_GET['action'] && 'Entire Site' === $_GET['submit'] && ! isset( $_GET['wpsc-trigger-scan'] ) ),
 			'nonces'              => array(
 				'wpsc_start_scan'      => wp_create_nonce( 'wpsc_start_scan' ),
@@ -1277,7 +1286,7 @@ function wpscx_admin_render() {
 										style="width: 30px; position: relative; top: 11px; left: 20px; padding: 0px; border-radius: 25px;" /></a>
 							</p>
 						</span>
-						<?php if ( isset( $scan_type[0]->option_value ) && ( 'Entire Site' === $scan_type[0]->option_value || 'Page Content' === $scan_type[0]->option_value || 'Post Content' === $scan_type[0]->option_value ) && 'No scan currently running' === $scan_message && $wpscx_ent_included ) { ?>
+						<?php if ( in_array( $scan_type, array( 'Entire Site', 'Page Content', 'Post Content' ), true ) && 'No scan currently running' === $scan_message && $wpscx_ent_included ) { ?>
 						<?php } ?>
 					</div>
 					<div style="padding: 5px; font-size: 12px;">
@@ -1296,22 +1305,22 @@ function wpscx_admin_render() {
 						<?php echo "<h3 class='sc-message sc-literacy'style='color: rgb(0, 150, 255); font-size: 1.4em;'>Website Literacy Factor: " . esc_html( $literacy_factor ) . '%'; ?>
 						<?php echo "<h3 class='sc-message sc-type' style='color: rgb(0, 115, 0);'>Errors found on <span style='color: rgb(0, 150, 255); font-weight: bold;'>" . esc_html( $scan_type ) . '</span>: ' . esc_html( $word_count ) . '</h3>'; ?>
 						<?php
-						if ( $settings[29]->option_value >= $page_count ) {
+						if ( $post_scan >= $page_count ) {
 							echo "<h3 class='sc-message sc-post' style='color: rgb(0, 115, 0);'>Posts scanned: " . esc_html( $page_count ) . '/' . esc_html( $page_count );
 						} else {
-							echo "<h3 class='sc-message sc-post' style='color: rgb(0, 115, 0);'>Posts scanned: " . esc_html( $settings[29]->option_value ) . '/' . esc_html( $page_count );
+							echo "<h3 class='sc-message sc-post' style='color: rgb(0, 115, 0);'>Posts scanned: " . esc_html( $post_scan ) . '/' . esc_html( $page_count );
 						}
 						?>
 						<?php
-						if ( $settings[28]->option_value >= $post_count ) {
+						if ( $page_scan >= $post_count ) {
 							echo "<h3 class='sc-message sc-page' style='color: rgb(0, 115, 0);'>Pages scanned: " . esc_html( $post_count ) . '/' . esc_html( $post_count );
 						} else {
-							echo "<h3 class='sc-message sc-page' style='color: rgb(0, 115, 0);'>Pages scanned: " . esc_html( $settings[28]->option_value ) . '/' . esc_html( $post_count );
+							echo "<h3 class='sc-message sc-page' style='color: rgb(0, 115, 0);'>Pages scanned: " . esc_html( $page_scan ) . '/' . esc_html( $post_count );
 						}
 						?>
 						<?php
 						if ( $wpscx_ent_included ) {
-							echo "<h3 class='sc-message sc-media' style='color: rgb(0, 115, 0);'>Media files scanned: " . esc_html( $settings[32]->option_value ) . '/' . esc_html( $media_count ) . '</h3>';
+							echo "<h3 class='sc-message sc-media' style='color: rgb(0, 115, 0);'>Media files scanned: " . esc_html( $media_scan ) . '/' . esc_html( $media_count ) . '</h3>';
 						}
 						?>
 						<?php echo "<h3 class='sc-message sc-time' style='color: rgb(0, 115, 0);'>Last scan took " . esc_html( $time_of_scan ) . '</h3>'; ?>
@@ -1403,22 +1412,22 @@ function wpscx_admin_render() {
 				style="padding: 15px; clear: both; width: 72%; font-family: helvetica, sans-serif;">
 				<?php echo "<h3 class='sc-message sc-type' style='color: rgb(0, 115, 0);'>Errors found on <span style='color: rgb(0, 150, 255); font-weight: bold;'>" . esc_html( $scan_type ) . '</span>: ' . esc_html( $word_count ) . '</h3>'; ?>
 				<?php
-				if ( $settings[29]->option_value >= $page_count ) {
+				if ( $post_scan >= $page_count ) {
 					echo "<h3 class='sc-message sc-post' style='color: rgb(0, 115, 0);'>Posts scanned: " . esc_html( $page_count ) . '/' . esc_html( $page_count );
 				} else {
-					echo "<h3 class='sc-message sc-post' style='color: rgb(0, 115, 0);'>Posts scanned: " . esc_html( $settings[29]->option_value ) . '/' . esc_html( $page_count );
+					echo "<h3 class='sc-message sc-post' style='color: rgb(0, 115, 0);'>Posts scanned: " . esc_html( $post_scan ) . '/' . esc_html( $page_count );
 				}
 				?>
 				<?php
-				if ( $settings[28]->option_value >= $post_count ) {
+				if ( $page_scan >= $post_count ) {
 					echo "<h3 class='sc-message sc-page' style='color: rgb(0, 115, 0);'>Pages scanned: " . esc_html( $post_count ) . '/' . esc_html( $post_count );
 				} else {
-					echo "<h3 class='sc-message sc-page' style='color: rgb(0, 115, 0);'>Pages scanned: " . esc_html( $settings[28]->option_value ) . '/' . esc_html( $post_count );
+					echo "<h3 class='sc-message sc-page' style='color: rgb(0, 115, 0);'>Pages scanned: " . esc_html( $page_scan ) . '/' . esc_html( $post_count );
 				}
 				?>
 				<?php
 				if ( $wpscx_ent_included ) {
-					echo "<h3 class='sc-message sc-media' style='color: rgb(0, 115, 0);'>Media files scanned: " . esc_html( $settings[32]->option_value ) . '/' . esc_html( $media_count ) . '</h3>';
+					echo "<h3 class='sc-message sc-media' style='color: rgb(0, 115, 0);'>Media files scanned: " . esc_html( $media_scan ) . '/' . esc_html( $media_count ) . '</h3>';
 				}
 				?>
 				<?php

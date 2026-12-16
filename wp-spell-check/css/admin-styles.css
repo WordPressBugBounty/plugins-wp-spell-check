@@ -103,6 +103,11 @@ span.wpsc-mass-edit {
   margin-top: 0;
 }
 
+/* Ignore list: search form above results table - no top margin */
+.wrap.wpsc-table form.wpsc-ignore-search-form {
+  margin-top: 0;
+}
+
 .wpsc-table .fb-comments,
 .wpsc-table .fb-comments iframe[style] {
   width: 100% !important;
@@ -515,6 +520,26 @@ h3.sc-message {
 .wpsc-row .row-actions * {
   visibility: visible !important;
   left: 0 !important;
+}
+
+.wpsc-row .row-actions span.Edit,
+.wpsc-row .row-actions span.Ignore,
+.wpsc-row .row-actions span.Add.to.Dictionary,
+.wpsc-table .wpsc-row .row-actions span.Edit,
+.wpsc-table .wpsc-row .row-actions span.Ignore,
+.wpsc-table .wpsc-row .row-actions span.Add.to.Dictionary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  vertical-align: middle;
+}
+
+.wpsc-row .row-actions .wpsc-ignore-checkbox,
+.wpsc-row .row-actions .wpsc-add-checkbox,
+.wpsc-table .wpsc-row .row-actions .wpsc-ignore-checkbox,
+.wpsc-table .wpsc-row .row-actions .wpsc-add-checkbox {
+  margin: 0 0.2em 0 0.35em !important;
+  vertical-align: middle;
 }
 
 #current-page-selector {

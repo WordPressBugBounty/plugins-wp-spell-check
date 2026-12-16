@@ -67,40 +67,65 @@
 	box-sizing: border-box;
 }
 
-/* Spell Check Buttons */
-.button.wpgc-btn-spell-check {
+/* Modern rounded buttons - shape matches plugin scan buttons (5px radius, soft shadow, gradient). Red = spelling, green = grammar. */
+.button.wpgc-btn-spell-check,
+.button.wpgc-btn-highlight-spelling,
+.button.wpgc-btn-grammar-check,
+.button.wpgc-btn-highlight-grammar {
 	width: 100% !important;
-	padding: 0px !important;
-	background-color: #f72d2d !important;
-	border-color: #f72d2d !important;
-	color: white !important;
+	padding: 0 6px !important;
+	min-height: 30px;
+	line-height: 30px;
+	font-size: 13px;
+	border: none !important;
+	border-radius: 5px !important;
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15) !important;
+	color: #fff !important;
+	text-shadow: none !important;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.button.wpgc-btn-highlight-spelling,
+.button.wpgc-btn-highlight-grammar {
+	white-space: normal;
+	line-height: 1.25;
+	min-height: 32px;
+	height: auto;
+	padding: 4px 3px !important;
+	font-size: 12px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+}
+
+.button.wpgc-btn-spell-check:hover,
+.button.wpgc-btn-highlight-spelling:hover,
+.button.wpgc-btn-grammar-check:hover,
+.button.wpgc-btn-highlight-grammar:hover {
+	filter: brightness(1.05);
+	color: #fff !important;
+}
+
+/* Spell Check Buttons (red) */
+.button.wpgc-btn-spell-check,
+.button.wpgc-btn-highlight-spelling {
+	background: linear-gradient(180deg, #ff5a5a 0%, #f72d2d 100%) !important;
 }
 
 .button.wpgc-btn-highlight-spelling {
 	margin-top: 5px !important;
-	width: 100% !important;
-	padding: 0px !important;
-	background-color: #f72d2d !important;
-	border-color: #f72d2d !important;
-	color: white !important;
 }
 
-/* Grammar Check Buttons */
-.button.wpgc-btn-grammar-check {
-	width: 100% !important;
-	padding: 0px !important;
-	background-color: #59c033 !important;
-	border-color: #59c033 !important;
-	color: white !important;
+/* Grammar Check Buttons (green) */
+.button.wpgc-btn-grammar-check,
+.button.wpgc-btn-highlight-grammar {
+	background: linear-gradient(180deg, #7ad257 0%, #59c033 100%) !important;
 }
 
 .button.wpgc-btn-highlight-grammar {
 	margin-top: 5px !important;
-	width: 100% !important;
-	padding: 0px !important;
-	background-color: #59c033 !important;
-	border-color: #59c033 !important;
-	color: white !important;
 }
 
 /* Separator */

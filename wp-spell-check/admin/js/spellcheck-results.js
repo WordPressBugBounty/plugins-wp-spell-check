@@ -25,7 +25,10 @@
 	function initResultsPage() {
 		// Set scan_in_progress from localized data
 		if (typeof wpscResultsPage !== "undefined" && wpscResultsPage.checkScan) {
-			scan_in_progress = true;
+			scan_in_progress        = true;
+			scan_server_confirmed   = true;
+			activeScanType          = wpscResultsPage.resumedScanType || "";
+			setTimeout( wpscx_recheck_scan_temp, 500 );
 		}
 
 		// Handle admin bar link clicks - trigger scan without URL params

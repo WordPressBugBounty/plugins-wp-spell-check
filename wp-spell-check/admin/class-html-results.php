@@ -264,6 +264,13 @@ function wphcx_admin_render() {
 	wpscx_set_global_vars();
 	global $wpsc_settings;
 
+	if ( ( isset( $_GET['action'] ) && isset( $_GET['submit'] ) ) && 'check' === $_GET['action'] && 'Clear Results' === $_GET['submit'] ) {
+		wphcx_clear_results();
+	}
+	if ( isset( $_GET['submit'] ) && 'Stop Scans' === $_GET['submit'] ) {
+		wphcx_clear_scan();
+	}
+
 	$message = '';
 
 	$options_list = $wpsc_settings;
@@ -281,10 +288,11 @@ function wphcx_admin_render() {
 	}
 
 	$scan_message = 'No scan currently running';
-
-	$scan_progress = $wpdb->get_results( "SELECT * FROM $options_table WHERE option_name='html_scan_running'" );
-
-	if ( 'true' === $scan_progress[0]->option_value ) {
+	if ( isset( $_GET['submit'] ) && 'Stop Scans' === $_GET['submit'] ) {
+		$scan_message = 'All current spell check scans have been stopped.';
+	} elseif ( ( isset( $_GET['action'] ) && isset( $_GET['submit'] ) ) && 'check' === $_GET['action'] && 'Clear Results' === $_GET['submit'] ) {
+		$scan_message = 'All spell check results have been cleared';
+	} elseif ( wphcx_check_scan_progress() ) {
 		$scan_message = 'sip';
 	}
 
@@ -342,15 +350,6 @@ function wphcx_admin_render() {
 
 		$pro_error_msg = "<h3 class='wpsc-error-message'>" . $pro_error_count . ' Broken code errors were found on your website.</h3>';
 	}
-	if ( ( isset( $_GET['action'] ) && isset( $_GET['submit'] ) ) && 'check' === $_GET['action'] && 'Clear Results' === $_GET['submit'] ) {
-		$scan_message = 'All spell check results have been cleared';
-		wphcx_clear_results();
-	}
-	if ( isset( $_GET['submit'] ) && 'Stop Scans' === $_GET['submit'] ) {
-		$scan_message = 'All current spell check scans have been stopped.';
-		wphcx_clear_scan();
-	}
-
 	$list_table = new Wphcx_Table();
 	$list_table->prepare_items();
 	?>

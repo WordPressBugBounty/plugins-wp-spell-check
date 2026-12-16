@@ -4459,7 +4459,11 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 
 		$wpsc_haystack = wpscx_dictionary_init( $dict_file );
 
-				$page = get_page( $post_id ); // Get the page/post
+				$page = get_post( $post_id ); // Get the page/post
+
+		if ( ! $page ) {
+			return $error_list;
+		}
 
 		$page_content = $page->post_content; // Get the content from the page/post
 

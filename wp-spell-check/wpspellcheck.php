@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Plugin Name: WP Spell Check
  * Description: The fastest proofreading plugin that allows you to find & fix spelling errors, grammar errors, broken HTML & shortcodes and SEO opportunities to create a professional image and take your site to the next level.
- * Version: 12.9
+ * Version: 12.10
  * Author: WP Spell Check
  * Author URI: https://www.wpspellcheck.com
  * License: GPLv2 or later
@@ -249,7 +249,7 @@ function wpscx_set_global_vars() {
 	global $wpsc_version;
 	global $wpsc_globals_loaded;
 
-	$wpsc_version = '12.9';
+	$wpsc_version = '12.10';
 
 	// Return early if globals are already loaded to prevent duplicate queries
 	if ( isset( $wpsc_globals_loaded ) && $wpsc_globals_loaded === true ) {
@@ -396,8 +396,12 @@ function wpscx_uninstall_page() {
 			$options = new Wpscx_Options();
 			$options->prepare_uninstall();
 		}
+		if ( ! function_exists( 'is_plugin_active' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$deactivate_pro = is_plugin_active( 'wp-spell-check-pro/wpspellcheckpro.php' );
 		deactivate_plugins( 'wp-spell-check/wpspellcheck.php' );
-		if ( $wpscx_ent_included ) {
+		if ( $deactivate_pro ) {
 			deactivate_plugins( 'wp-spell-check-pro/wpspellcheckpro.php' );
 		}
 		wp_die( 'WP Spell Check has been deactivated. If you wish to use the plugin again you may activate it on the <a href="' . esc_url( admin_url( 'plugins.php' ) ) . '">WordPress plugin page</a>.' );

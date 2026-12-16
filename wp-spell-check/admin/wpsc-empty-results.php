@@ -373,11 +373,10 @@ function wpscx_admin_empty_render() {
 
 	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string. Query contains no user input.
 	$word_count = $wpdb->get_var( 'SELECT COUNT(*) FROM ' . esc_sql( $table_name ) . " WHERE ignore_word='false'" );
-	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string. Query contains no user input.
-	$empty_count = $wpdb->get_var( 'SELECT COUNT(*) FROM ' . esc_sql( $empty_table ) . " WHERE ignore_word='false'" );
-
 	$empty_table = new Wpscx_Table();
 	$empty_table->prepare_empty_items();
+	// Match footer count to list table pagination (grouped rows, same as prepare_empty_items).
+	$empty_count = (int) $empty_table->get_pagination_arg( 'total_items' );
 
 	$path = plugin_dir_path( __FILE__ ) . '../premium-functions.php';
 
@@ -905,6 +904,75 @@ function wpscx_admin_empty_render() {
 						<input type="hidden" name="edit_page_type[]" value>
 						<input type="hidden" name="edit_old_word[]" value>
 						<input type="hidden" name="edit_old_word_id[]" value>
+					</div>
+					<div class="wpsc-buttons">
+						<input type="button" class="button-secondary cancel alignleft wpsc-cancel-button" value="Cancel">
+						<div class="clear"></div>
+					</div>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+
+	<!-- Combined SEO Title & Description editor -->
+	<table style="display: none;" role="presentation">
+		<tbody>
+			<tr id="wpsc-editor-row-seo-combined" class="wpsc-editor">
+				<td colspan="4">
+					<div class="wpsc-edit-content">
+						<h4 class="seo">Edit %TYPE% For %TITLE%</h4>
+						<p><?php esc_html_e( 'SEO Title should be 50–70 characters; description should be 120–160 characters.', 'wp-spell-check' ); ?></p>
+						<p><strong><?php esc_html_e( 'SEO Title', 'wp-spell-check' ); ?></strong></p>
+						<input type="text" size="60" name="word_update[]" value=""
+							class="wpsc-edit-field seo edit-seo-title edit-field">
+						<input type="hidden" name="edit_page_name[]" value="">
+						<input type="hidden" name="edit_page_type[]" value="" class="wpsc-combined-title-type">
+						<input type="hidden" name="edit_old_word[]" value="Empty Field">
+						<input type="hidden" name="edit_old_word_id[]" value="" class="wpsc-combined-title-id">
+						<p><strong><?php esc_html_e( 'SEO Description', 'wp-spell-check' ); ?></strong></p>
+						<input type="text" size="60" name="word_update[]" value=""
+							class="wpsc-edit-field seo edit-seo-desc edit-field">
+						<input type="hidden" name="edit_page_name[]" value="">
+						<input type="hidden" name="edit_page_type[]" value="" class="wpsc-combined-desc-type">
+						<input type="hidden" name="edit_old_word[]" value="Empty Field">
+						<input type="hidden" name="edit_old_word_id[]" value="" class="wpsc-combined-desc-id">
+						<input type="hidden" name="edit_page_name_combined[]" value="">
+						<input type="hidden" name="edit_page_type_combined[]" value="">
+					</div>
+					<div class="wpsc-buttons">
+						<input type="button" class="button-secondary cancel alignleft wpsc-cancel-button" value="Cancel">
+						<div class="wpsc-generate-seo-wrap">
+							<input type="button" class="button-secondary alignleft wpsc-generate-seo-button"
+								value="Generate SEO Title &amp; Description with AI">
+							<span class="wpsc-mouseover-text-generate-seo-api"><?php echo esc_html__( 'Enter your OpenAI API key above to enable AI generation.', 'wp-spell-check' ); ?></span>
+						</div>
+						<div class="seo-progress"><img
+								src="<?php echo esc_url( function_exists( 'wpsc_get_loading_spinner_url' ) ? wpsc_get_loading_spinner_url() : plugin_dir_url( __FILE__ ) . 'images/loading.svg' ); ?>"
+								alt="Generating SEO" class="wpsc-loading-spinner" /></div>
+						<div class="clear"></div>
+					</div>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+
+	<!-- Grouped media empty fields editor -->
+	<table style="display: none;" role="presentation">
+		<tbody>
+			<tr id="wpsc-editor-row-media" class="wpsc-editor">
+				<td colspan="4">
+					<div class="wpsc-edit-content wpsc-media-group-editor">
+						<h4><?php esc_html_e( 'Edit Media Empty Fields For %TITLE%', 'wp-spell-check' ); ?></h4>
+						<div class="wpsc-media-group-fields"></div>
+					</div>
+					<div class="wpsc-media-group-field-prototype" style="display: none;">
+						<p class="wpsc-media-field-label"><strong></strong></p>
+						<input type="text" size="60" name="word_update[]" value=""
+							class="wpsc-edit-field edit-field">
+						<input type="hidden" name="edit_page_name[]" value="">
+						<input type="hidden" name="edit_page_type[]" value="">
+						<input type="hidden" name="edit_old_word[]" value="Empty Field">
+						<input type="hidden" name="edit_old_word_id[]" value="">
 					</div>
 					<div class="wpsc-buttons">
 						<input type="button" class="button-secondary cancel alignleft wpsc-cancel-button" value="Cancel">

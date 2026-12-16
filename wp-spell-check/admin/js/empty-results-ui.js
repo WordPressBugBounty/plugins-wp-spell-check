@@ -203,6 +203,9 @@
         if (typeof wpscx_connect_listeners === "function") {
           wpscx_connect_listeners();
         }
+        if (typeof wpscx_connect_listeners_empty === "function") {
+          wpscx_connect_listeners_empty();
+        }
 
         $("#wpscScanMessage").html("The scan has finished");
 
@@ -304,24 +307,30 @@
   }
 
   function wpscx_seoListener() {
-    $(".wpsc-generate-seo-button").click(function (event) {
+    $(document)
+      .off("click.wpscSeoGen", ".wpsc-generate-seo-button")
+      .on("click.wpscSeoGen", ".wpsc-generate-seo-button", function (event) {
       event.preventDefault();
       if (!wpscx_openai_key_configured()) {
         return;
       }
 
-      var postID = $(this)
-        .closest("tr")
-        .find('input[name="edit_page_name[]"]')
-        .attr("value");
-      var postType = $(this)
-        .closest("tr")
-        .find('input[name="edit_page_type[]"]')
-        .attr("value");
-      var wordID = $(this)
-        .closest("tr")
-        .find('input[name="edit_old_word_id[]"]')
-        .attr("value");
+      var $tr = $(this).closest("tr");
+      var postID = $tr.find('input[name="edit_page_name_combined[]"]').attr("value");
+      if (!postID) {
+        postID = $tr.find('input[name="edit_page_name[]"]').first().attr("value");
+      }
+      var postType = $tr.find('input[name="edit_page_type_combined[]"]').attr("value");
+      if (!postType) {
+        postType = $tr.find('input[name="edit_page_type[]"]').first().attr("value");
+      }
+      var wordID = "";
+      var rowId = $tr.attr("id") || "";
+      if (rowId.indexOf("wpsc-edit-seo-row-") === 0) {
+        wordID = rowId.replace("wpsc-edit-seo-row-", "");
+      } else {
+        wordID = $tr.find('input[name="edit_old_word_id[]"]').first().attr("value");
+      }
       $(this)
         .closest("tr")
         .find(".seo-progress")
@@ -348,20 +357,27 @@
         },
         dataType: "json",
         success: function (response) {
-          $("#wpsc-edit-seo-row-" + wordID)
-            .find(".seo-progress")
-            .css("display", "none");
-          $("#wpsc-edit-seo-row-" + wordID)
-            .find(".wpsc-edit-field")
-            .val(response.replace(/\n/g, " "));
-          $("#wpsc-edit-seo-row-" + wordID)
-            .find(".wpsc-edit-field")
-            .trigger("input");
+          var $row = $("#wpsc-edit-seo-row-" + wordID);
+          $row.find(".seo-progress").css("display", "none");
+          if (response && typeof response === "object") {
+            if (response.title) {
+              $row.find(".edit-seo-title").val(String(response.title).replace(/\n/g, " "));
+            }
+            if (response.description) {
+              $row.find(".edit-seo-desc").val(String(response.description).replace(/\n/g, " "));
+            }
+            $row.find(".edit-seo-title, .edit-seo-desc").trigger("input");
+            return;
+          }
+          $row.find(".wpsc-edit-field").val(String(response).replace(/\n/g, " "));
+          $row.find(".wpsc-edit-field").trigger("input");
         },
       });
     });
 
-    $(".edit-seo-title").on("input", function (e) {
+    $(document)
+      .off("input.wpscSeoTitle", ".edit-seo-title")
+      .on("input.wpscSeoTitle", ".edit-seo-title", function (e) {
       var textLen = $(this).val().length;
 
       if (textLen < 50) {
@@ -373,7 +389,9 @@
       }
     });
 
-    $(".edit-seo-desc").on("input", function (e) {
+    $(document)
+      .off("input.wpscSeoDesc", ".edit-seo-desc")
+      .on("input.wpscSeoDesc", ".edit-seo-desc", function (e) {
       var textLen = $(this).val().length;
 
       if (textLen < 120) {
@@ -560,5 +578,8 @@
   // Initialize SEO listener when DOM is ready
   $(document).ready(function () {
     wpscx_seoListener();
+    if (typeof wpscx_connect_listeners_empty === "function") {
+      wpscx_connect_listeners_empty();
+    }
   });
 })(jQuery);

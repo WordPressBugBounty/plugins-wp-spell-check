@@ -223,6 +223,16 @@ class Wpscx_OpenAI {
 
 		return trim( str_replace( 'SEO Description: ', '', $this->generateSEODescription( $text, $api_key ) ) );
 	}
+
+	/**
+	 * @since 12.9
+	 */
+	public function getTitleAndDesc( $post_id ) {
+		return array(
+			'title'       => $this->getTitle( $post_id ),
+			'description' => $this->getDesc( $post_id ),
+		);
+	}
 }
 
 class Wpscx_Opendyslexic {
@@ -409,17 +419,29 @@ class Wpscx_Results_Utils {
 		$show_error_dict   = false;
 		$word_list[0]      = '';
 		foreach ( $ids as $id ) {
+			$id_list = array_filter( array_map( 'absint', explode( '|', (string) $id ) ) );
+			if ( empty( $id_list ) ) {
+				$id_list = array( absint( $id ) );
+			}
+			foreach ( $id_list as $empty_id ) {
+				if ( ! $empty_id ) {
+					continue;
+				}
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + 'spellcheck_empty'
-			$words       = $wpdb->get_results( $wpdb->prepare( 'SELECT word FROM ' . $table_name . ' WHERE id=%d;', sanitize_text_field( $id ) ) );
+			$words       = $wpdb->get_results( $wpdb->prepare( 'SELECT word FROM ' . $table_name . ' WHERE id=%d;', $empty_id ) );
+			if ( empty( $words ) ) {
+				continue;
+			}
 			$word        = $words[0]->word;
 			$ignore_word = str_replace( "'", "\'", $word );
 			$ignore_word = str_replace( "'", "\'", $ignore_word );
 
-			$wpdb->update( $table_name, array( 'ignore_word' => true ), array( 'id' => $id ) );
+			$wpdb->update( $table_name, array( 'ignore_word' => true ), array( 'id' => $empty_id ) );
 
 			// $wpdb->delete( $table_name, array( 'id' => $id ) );
 			if ( $wpscx_ent_included ) {
 				wpscx_print_changelog_dict( 'ignore list', $word );
+			}
 			}
 		}
 		if ( $show_error_ignore ) {
@@ -1448,6 +1470,7 @@ class Wpscx_Results_Utils {
 				$wpdb->update( $taxonomy_table, array( 'description' => $updated_content ), array( 'term_id' => $page_names[ $x ] ) );
 				$wpdb->delete( $words_table, array( 'word' => $old_word_ids[ $x ] ) );
 			} elseif ( 'SEO Page Title' === $page_types[ $x ] || 'SEO Post Title' === $page_types[ $x ] || 'SEO Media Title' === $page_types[ $x ] ) {
+				$empty_row_id = isset( $old_word_ids[ $x ] ) ? (int) $old_word_ids[ $x ] : 0;
 				if ( is_plugin_active( 'wordpress-seo/wp-seo.php' ) ) {
 
 					$wpdb->insert(
@@ -1459,7 +1482,9 @@ class Wpscx_Results_Utils {
 						)
 					);
 
-					$wpdb->delete( $words_table, array( 'id' => $old_word_ids[ $x ] ) );
+					if ( $empty_row_id > 0 ) {
+						$wpdb->delete( $words_table, array( 'id' => $empty_row_id ) );
+					}
 				} elseif ( is_plugin_active( 'all-in-one-seo-pack/all_in_one_seo_pack.php' ) ) {
 					$wpdb->insert(
 						$meta_table,
@@ -1475,7 +1500,9 @@ class Wpscx_Results_Utils {
 						array( 'post_id' => $page_names[ $x ] )
 					);
 
-					$wpdb->delete( $words_table, array( 'id' => $old_word_ids[ $x ] ) );
+					if ( $empty_row_id > 0 ) {
+						$wpdb->delete( $words_table, array( 'id' => $empty_row_id ) );
+					}
 				} elseif ( is_plugin_active( 'seo-by-rank-math/rank-math.php' ) ) {
 					$wpdb->insert(
 						$meta_table,
@@ -1486,11 +1513,14 @@ class Wpscx_Results_Utils {
 						)
 					);
 
-					$wpdb->delete( $words_table, array( 'id' => $old_word_ids[ $x ] ) );
+					if ( $empty_row_id > 0 ) {
+						$wpdb->delete( $words_table, array( 'id' => $empty_row_id ) );
+					}
 				} else {
 					$seo_error = true;
 				}
 			} elseif ( 'SEO Page Description' === $page_types[ $x ] || 'SEO Post Description' === $page_types[ $x ] || 'SEO Media Description' === $page_types[ $x ] ) {
+				$empty_row_id = isset( $old_word_ids[ $x ] ) ? (int) $old_word_ids[ $x ] : 0;
 				if ( is_plugin_active( 'wordpress-seo/wp-seo.php' ) ) {
 
 					$wpdb->insert(
@@ -1502,7 +1532,9 @@ class Wpscx_Results_Utils {
 						)
 					);
 
-					$wpdb->delete( $words_table, array( 'id' => $old_word_ids[ $x ] ) );
+					if ( $empty_row_id > 0 ) {
+						$wpdb->delete( $words_table, array( 'id' => $empty_row_id ) );
+					}
 				} elseif ( is_plugin_active( 'all-in-one-seo-pack/all_in_one_seo_pack.php' ) ) {
 					$wpdb->insert(
 						$meta_table,
@@ -1518,7 +1550,9 @@ class Wpscx_Results_Utils {
 						array( 'post_id' => $page_names[ $x ] )
 					);
 
-					$wpdb->delete( $words_table, array( 'id' => $old_word_ids[ $x ] ) );
+					if ( $empty_row_id > 0 ) {
+						$wpdb->delete( $words_table, array( 'id' => $empty_row_id ) );
+					}
 				} elseif ( is_plugin_active( 'seo-by-rank-math/rank-math.php' ) ) {
 					$wpdb->insert(
 						$meta_table,
@@ -1529,7 +1563,9 @@ class Wpscx_Results_Utils {
 						)
 					);
 
-					$wpdb->delete( $words_table, array( 'id' => $old_word_ids[ $x ] ) );
+					if ( $empty_row_id > 0 ) {
+						$wpdb->delete( $words_table, array( 'id' => $empty_row_id ) );
+					}
 				} else {
 					$seo_error = true;
 				}

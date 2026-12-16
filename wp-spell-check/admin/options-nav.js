@@ -167,4 +167,3 @@ jQuery( document ).ready(
 		);
 	}
 );
-jQuery( "#wpsc-grammar-options" ).removeClass( "selected" );

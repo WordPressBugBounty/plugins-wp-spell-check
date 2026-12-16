@@ -30,7 +30,7 @@ class Wpscx_Seo_Scanner extends wpscx_scanner {
 			$start_time = time();
 		}
 
-		$post_status = wpscx_wp_admin_all_status_where();
+		$post_status = wpscx_scan_post_status_where( 'page' );
 
 			$page_list = SplFixedArray::fromArray( $wpdb->get_results( "SELECT post_title, ID FROM $page_table WHERE post_type='page'$post_status LIMIT $wpscx_base_page_max" ) );
 
@@ -119,7 +119,7 @@ class Wpscx_Seo_Scanner extends wpscx_scanner {
 				$ignore_list = $wpdb->get_results( 'SELECT page_name, page_type, page_id FROM ' . esc_sql( $table_name ) . ' WHERE ignore_word=1' );
 
 		$page_table  = $wpdb->prefix . 'posts';
-		$post_status = wpscx_wp_admin_all_status_where();
+		$post_status = wpscx_scan_post_status_where( 'post' );
 		$posts_list  = SplFixedArray::fromArray( $wpdb->get_results( "SELECT post_title, ID FROM $page_table WHERE post_type='post'$post_status LIMIT $wpscx_base_page_max" ) );
 		++$sql_count;
 
@@ -915,7 +915,7 @@ class Wpscx_Seo_Scanner extends wpscx_scanner {
 				$haystack[ $value->post_id ] = 'true';
 		}
 
-		$post_status = wpscx_wp_admin_all_status_where();
+		$post_status = wpscx_scan_post_status_where( 'page' );
 
 			$page_list = SplFixedArray::fromArray( $wpdb->get_results( "SELECT post_content, post_title, post_name, ID FROM $posts_table WHERE post_type='page'$post_status" ) );
 
@@ -974,7 +974,7 @@ class Wpscx_Seo_Scanner extends wpscx_scanner {
 				$haystack[ $value->post_id ] = 'true';
 		}
 
-		$post_status = wpscx_wp_admin_all_status_where();
+		$post_status = wpscx_scan_post_status_where( 'page' );
 
 			$page_list = SplFixedArray::fromArray( $wpdb->get_results( "SELECT post_content, post_title, post_name, ID FROM $posts_table WHERE post_type='page'$post_status" ) );
 
@@ -1033,7 +1033,7 @@ class Wpscx_Seo_Scanner extends wpscx_scanner {
 				$haystack[ $value->post_id ] = 'true';
 		}
 
-		$post_status = wpscx_wp_admin_all_status_where();
+		$post_status = wpscx_scan_post_status_where( 'post' );
 
 			$page_list = SplFixedArray::fromArray( $wpdb->get_results( "SELECT post_content, post_title, post_name, ID FROM $posts_table WHERE post_type='post'$post_status" ) );
 
@@ -1092,7 +1092,7 @@ class Wpscx_Seo_Scanner extends wpscx_scanner {
 				$haystack[ $value->post_id ] = 'true';
 		}
 
-		$post_status = wpscx_wp_admin_all_status_where();
+		$post_status = wpscx_scan_post_status_where( 'post' );
 
 			$page_list = SplFixedArray::fromArray( $wpdb->get_results( "SELECT post_content, post_title, post_name, ID FROM $posts_table WHERE post_type='post'$post_status" ) );
 

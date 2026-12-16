@@ -34,6 +34,74 @@
 		return tmp.textContent || tmp.innerText || "";
 	}
 
+	/**
+	 * Run callback when the classic editor TinyMCE iframe is ready (replaces fixed multi-second delays).
+	 *
+	 * @param {Function} callback Highlight / listener setup to run once the editor can be updated safely.
+	 */
+	function wpgc_when_tinymce_ready(callback) {
+		var completed = false;
+		var attempts  = 0;
+		var maxPolls  = 100;
+
+		function runOnce() {
+			if (completed) {
+				return;
+			}
+			completed = true;
+			window.setTimeout( callback, 0 );
+		}
+
+		function isTinymceDomReady() {
+			var $iframe = $( "#content_ifr, #excerpt_ifr" ).first();
+			if ( ! $iframe.length) {
+				return false;
+			}
+			try {
+				return $iframe.contents().find( "#tinymce" ).length > 0;
+			} catch (err) {
+				return false;
+			}
+		}
+
+		function poll() {
+			if (completed) {
+				return;
+			}
+			if (isTinymceDomReady()) {
+				runOnce();
+				return;
+			}
+			attempts++;
+			if (attempts < maxPolls) {
+				window.setTimeout( poll, 50 );
+			} else {
+				runOnce();
+			}
+		}
+
+		if (typeof tinymce !== "undefined") {
+			var existing = tinymce.get( "content" );
+			if (existing) {
+				if (existing.initialized) {
+					runOnce();
+					return;
+				}
+				existing.on( "init", runOnce );
+			}
+			tinymce.on(
+				"AddEditor",
+				function (e) {
+					if (e.editor.id === "content") {
+						e.editor.on( "init", runOnce );
+					}
+				}
+			);
+		}
+
+		poll();
+	}
+
 	function wpgcx_clear_results() {
 		var complex_highlight      =
 		wpgcGrammarFramework.complexExpressionHighlight || [];
@@ -258,6 +326,62 @@
 		);
 	}
 
+	/**
+	 * Remove hiddenSpellError highlight spans from HTML string (raw and entity-encoded).
+	 *
+	 * @param {string} content Post HTML.
+	 * @return {string}
+	 */
+	function wpgc_strip_highlight_markup_from_string( content ) {
+		if ( ! content || typeof content !== "string" ) {
+			return content;
+		}
+		var prev;
+		var re = /<span[^>]*\bhiddenSpellError\b[^>]*>([\s\S]*?)<\/span>/gi;
+		do {
+			prev    = content;
+			content = content.replace( re, "$1" );
+		} while ( content !== prev );
+		var reEnc = /&lt;span[^&]*\bhiddenSpellError\b[^&]*&gt;([\s\S]*?)&lt;\/span&gt;/gi;
+		do {
+			prev    = content;
+			content = content.replace( reEnc, "$1" );
+		} while ( content !== prev );
+		return content;
+	}
+
+	/**
+	 * Strip highlight markup from Classic Editor (TinyMCE iframe + textarea).
+	 */
+	function wpgc_strip_highlight_markup() {
+		$( "#content_ifr, #excerpt_ifr" ).each(
+			function () {
+				var $tinymce = $( this ).contents().find( "#tinymce" );
+				var safety   = 0;
+				while ( $tinymce.find( ".hiddenSpellError" ).length && safety < 500 ) {
+					$tinymce.find( ".hiddenSpellError" ).first().contents().unwrap();
+					safety++;
+				}
+			}
+		);
+		if ( typeof tinymce !== "undefined" ) {
+			[ "content", "excerpt" ].forEach(
+				function ( editorId ) {
+					var ed = tinymce.get( editorId );
+					if ( ed ) {
+						ed.save();
+					}
+				}
+			);
+		}
+		$( "#content, #excerpt" ).each(
+			function () {
+				var $el = $( this );
+				$el.val( wpgc_strip_highlight_markup_from_string( $el.val() ) );
+			}
+		);
+	}
+
 	var allow_save        = "false";
 	var current_highlight = "grammar";
 	var html_to_add       = "";
@@ -266,6 +390,93 @@
 	var suggest_split;
 	var regex_item;
 	var editor;
+
+	function wpgc_hide_dialog() {
+		$( ".wpgc-dialog" ).css( "display", "none" );
+	}
+
+	function wpgc_dismiss_highlight() {
+		word_to_edit.css( "background", "inherit" );
+		wpgc_hide_dialog();
+	}
+
+	function wpgc_decrement_spelling_count() {
+		$( ".wpgc-proofread-stats div" ).each(
+			function () {
+				var $div = $( this );
+				if ( $div.text().indexOf( "Spelling Errors:" ) === -1 ) {
+					return;
+				}
+				var html  = $div.html();
+				var match = html.match( /Spelling Errors:<\/strong>\s*(\d+)/ );
+				if ( match ) {
+					var n = parseInt( match[1], 10 );
+					if ( ! isNaN( n ) && n > 0 ) {
+						$div.html(
+							html.replace(
+								match[0],
+								"Spelling Errors:</strong> " + ( n - 1 )
+							)
+						);
+					}
+				}
+			}
+		);
+	}
+
+	function wpgc_editor_spelling_request( ajaxAction, $link ) {
+		var postId =
+			wpgcGrammarFramework.postId || $( "#post_ID" ).val() || 0;
+		var word = $.trim( word_to_edit.text() );
+
+		$link.css( "pointer-events", "none" );
+		$.post(
+			wpgcGrammarFramework.ajaxUrl,
+			{
+				action: ajaxAction,
+				nonce: wpgcGrammarFramework.editorSpellingNonce,
+				post_id: postId,
+				word: word,
+			}
+		)
+			.done(
+				function ( response ) {
+					if ( response && response.success ) {
+						word_to_edit.contents().unwrap();
+						if (
+							response.data &&
+							response.data.message
+						) {
+							$( ".wpsc-editor-message" ).html(
+								response.data.message
+							);
+						}
+						wpgc_decrement_spelling_count();
+						wpgc_hide_dialog();
+					} else {
+						var errMsg =
+							response &&
+							response.data &&
+							response.data.message
+								? response.data.message
+								: "Request failed.";
+						$( ".wpsc-editor-message" ).html( errMsg );
+						wpgc_hide_dialog();
+					}
+				}
+			)
+			.fail(
+				function () {
+					$( ".wpsc-editor-message" ).html( "Request failed." );
+					wpgc_hide_dialog();
+				}
+			)
+			.always(
+				function () {
+					$link.css( "pointer-events", "" );
+				}
+			);
+	}
 
 	function wpgc_set_listeners() {
 		window.setTimeout(
@@ -339,17 +550,45 @@
 								}
 							);
 						}
-						html_to_add +=
-						"<hr><li><a href='#_' class='wpgc-dialog-close'>Ignore</a></li>";
+						if ( $( this ).hasClass( "wpgc-spelling" ) ) {
+							html_to_add +=
+							"<hr><li><a href='#_' class='wpgc-editor-ignore'>Ignore</a></li>";
+							html_to_add +=
+							"<li><a href='#_' class='wpgc-editor-dictionary'>Add to Dictionary</a></li>";
+						} else {
+							html_to_add +=
+							"<hr><li><a href='#_' class='wpgc-dialog-dismiss'>Dismiss</a></li>";
+						}
 
 						$( ".wpgc-dialog ul" ).html( html_to_add );
 						$( ".wpgc-dialog" ).css( "top", e.pageY + 200 );
 						$( ".wpgc-dialog" ).css( "left", e.pageX );
 						$( ".wpgc-dialog" ).css( "display", "block" );
-						$( ".wpgc-dialog-close" ).click(
-							function () {
-								word_to_edit.css( "background", "inherit" );
-								$( ".wpgc-dialog" ).css( "display", "none" );
+
+						$( ".wpgc-dialog-dismiss" ).click(
+							function ( ev ) {
+								ev.preventDefault();
+								wpgc_dismiss_highlight();
+							}
+						);
+
+						$( ".wpgc-editor-ignore" ).click(
+							function ( ev ) {
+								ev.preventDefault();
+								wpgc_editor_spelling_request(
+									"wpgcx_editor_ignore_word",
+									$( this )
+								);
+							}
+						);
+
+						$( ".wpgc-editor-dictionary" ).click(
+							function ( ev ) {
+								ev.preventDefault();
+								wpgc_editor_spelling_request(
+									"wpgcx_editor_add_dictionary",
+									$( this )
+								);
 							}
 						);
 
@@ -378,6 +617,51 @@
 			},
 			250
 		);
+	}
+
+	var wpgc_grammar_highlight_selectors = [
+		".wpgc-complex",
+		".wpgc-contraction",
+		".wpgc-grammar",
+		".wpgc-hidden",
+		".wpgc-passive",
+		".wpgc-redundant",
+		".wpgc-possessive",
+	];
+
+	function wpgc_apply_highlight_background( selector, color ) {
+		$( ".wp-editor-area#content" ).contents().find( selector ).css( "background", color );
+		$( "#content_ifr, #excerpt_ifr" )
+			.contents()
+			.find( "#tinymce" )
+			.contents()
+			.find( selector )
+			.css( "background", color );
+	}
+
+	/**
+	 * Set grammar highlight backgrounds once per class (textarea + TinyMCE).
+	 *
+	 * @param {string|Object} colorOrMap Single color for all classes, or map of selector to color.
+	 */
+	function wpgc_set_grammar_highlight_colors( colorOrMap ) {
+		var pairs;
+		if ( typeof colorOrMap === "string" ) {
+			pairs = wpgc_grammar_highlight_selectors.map( function ( sel ) {
+				return [ sel, colorOrMap ];
+			} );
+		} else {
+			pairs = wpgc_grammar_highlight_selectors.map( function ( sel ) {
+				return [ sel, colorOrMap[ sel ] ];
+			} );
+		}
+		pairs.forEach( function ( pair ) {
+			wpgc_apply_highlight_background( pair[ 0 ], pair[ 1 ] );
+		} );
+	}
+
+	function wpgc_set_spelling_highlight_color( color ) {
+		wpgc_apply_highlight_background( ".wpgc-spelling", color );
 	}
 
 	$( document ).ready(
@@ -468,14 +752,10 @@
 
 			if (builder_check != "Divi") {
 				if ($( "#wp-content-wrap" ).hasClass( "tmce-active" )) {
-					window.setTimeout(
+					wpgc_when_tinymce_ready(
 						function () {
-							var highlightTime = new Date();
-							var totalTime     = highlightTime.getTime();
 							if (spellcheck == true) {
 								current_highlight = "spelling";
-								window.setTimeout(
-									function () {
 										spelling_highlight.forEach(
 											function (item) {
 												regex_item  = wpscx_create_regex( item );
@@ -725,12 +1005,7 @@
 											}
 										);
 										wpgc_set_listeners();
-									},
-									3000
-								);
 							} else {
-								window.setTimeout(
-									function () {
 										complex_highlight.forEach(
 											function (item) {
 												regex_item = wpscx_create_regex( item );
@@ -980,14 +1255,8 @@
 											}
 										);
 										wpgc_set_listeners();
-									},
-									1000
-								);
 							}
-							var highlightTime = new Date();
-							var endTime       = highlightTime.getTime();
-						},
-						3000
+						}
 					);
 				}
 			}
@@ -1012,64 +1281,29 @@
 			);
 
 			$( "#publishing-action .button" ).click(
-				function (e) {
-					if (allow_save != "true") {
-						e.preventDefault();
-						$( ".wp-editor-area#content" )
-						.contents()
-						.find( ".hiddenSpellError" )
-						.contents()
-						.unwrap();
-						$( "#content_ifr, #excerpt_ifr" )
-						.contents()
-						.find( "#tinymce" )
-						.contents()
-						.find( ".hiddenSpellError" )
-						.contents()
-						.unwrap();
-						allow_save = "true";
-						$( "#publishing-action .button" ).click();
-					}
+				function () {
+					wpgc_strip_highlight_markup();
 				}
 			);
 
 			$( "#save-action .button" ).click(
-				function (e) {
-					if (allow_save != "true") {
-						e.preventDefault();
-						$( ".wp-editor-area#content" )
-						.contents()
-						.find( ".hiddenSpellError" )
-						.contents()
-						.unwrap();
-						$( "#content_ifr, #excerpt_ifr" )
-						.contents()
-						.find( "#tinymce" )
-						.contents()
-						.find( ".hiddenSpellError" )
-						.contents()
-						.unwrap();
-						allow_save = "true";
-						$( "#save-action .button" ).click();
-					}
+				function () {
+					wpgc_strip_highlight_markup();
 				}
 			);
 
-			$( ".switch-html" ).click(
-				function (e) {
-					$( ".wp-editor-area#content" )
-					.contents()
-					.find( ".hiddenSpellError" )
-					.contents()
-					.unwrap();
-					$( "#content_ifr, #excerpt_ifr" )
-					.contents()
-					.find( "#tinymce" )
-					.contents()
-					.find( ".hiddenSpellError" )
-					.contents()
-					.unwrap();
-					allow_save = "true";
+			$( ".switch-html, #content-html" ).click(
+				function () {
+					wpgc_strip_highlight_markup();
+				}
+			);
+
+			$( document ).on(
+				"before-autosave",
+				function ( e, postData ) {
+					if ( postData && typeof postData.content === "string" ) {
+						postData.content = wpgc_strip_highlight_markup_from_string( postData.content );
+					}
 				}
 			);
 
@@ -1083,143 +1317,14 @@
 			$( ".wpgc-spelling-highlight" ).click(
 				function () {
 					if (current_highlight == "spelling") {
-						spelling_highlight.forEach(
-							function (item) {
-								$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-spelling" )
-								.css( "background", "inherit" );
-								$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-spelling" )
-								.css( "background", "inherit" );
-							}
-						);
+						wpgc_set_spelling_highlight_color( "inherit" );
 						current_highlight = "none";
 						allow_save        = true;
 					} else {
 						if (current_highlight == "grammar") {
-							complex_highlight.forEach(
-								function (item) {
-									$( ".wp-editor-area#content" )
-									.contents()
-									.find( ".wpgc-complex" )
-									.css( "background", "inherit" );
-									$( "#content_ifr, #excerpt_ifr" )
-									.contents()
-									.find( "#tinymce" )
-									.contents()
-									.find( ".wpgc-complex" )
-									.css( "background", "inherit" );
-								}
-							);
-
-							contractions_highlight.forEach(
-								function (item) {
-										$( ".wp-editor-area#content" )
-									.contents()
-									.find( ".wpgc-contraction" )
-									.css( "background", "inherit" );
-										$( "#content_ifr, #excerpt_ifr" )
-									.contents()
-									.find( "#tinymce" )
-									.contents()
-									.find( ".wpgc-contraction" )
-									.css( "background", "inherit" );
-								}
-							);
-
-							grammar_highlight.forEach(
-								function (item) {
-										$( ".wp-editor-area#content" )
-									.contents()
-									.find( ".wpgc-grammar" )
-									.css( "background", "inherit" );
-										$( "#content_ifr, #excerpt_ifr" )
-									.contents()
-									.find( "#tinymce" )
-									.contents()
-									.find( ".wpgc-grammar" )
-									.css( "background", "inherit" );
-								}
-							);
-
-							hidden_highlight.forEach(
-								function (item) {
-										$( ".wp-editor-area#content" )
-									.contents()
-									.find( ".wpgc-hidden" )
-									.css( "background", "inherit" );
-										$( "#content_ifr, #excerpt_ifr" )
-									.contents()
-									.find( "#tinymce" )
-									.contents()
-									.find( ".wpgc-hidden" )
-									.css( "background", "inherit" );
-								}
-							);
-
-							passive_highlight.forEach(
-								function (item) {
-										$( ".wp-editor-area#content" )
-									.contents()
-									.find( ".wpgc-passive" )
-									.css( "background", "inherit" );
-										$( "#content_ifr, #excerpt_ifr" )
-									.contents()
-									.find( "#tinymce" )
-									.contents()
-									.find( ".wpgc-passive" )
-									.css( "background", "inherit" );
-								}
-							);
-
-							redundant_highlight.forEach(
-								function (item) {
-										$( ".wp-editor-area#content" )
-									.contents()
-									.find( ".wpgc-redundant" )
-									.css( "background", "inherit" );
-										$( "#content_ifr, #excerpt_ifr" )
-									.contents()
-									.find( "#tinymce" )
-									.contents()
-									.find( ".wpgc-redundant" )
-									.css( "background", "inherit" );
-								}
-							);
-
-							possessive_highlight.forEach(
-								function (item) {
-										$( ".wp-editor-area#content" )
-									.contents()
-									.find( ".wpgc-possessive" )
-									.css( "background", "inherit" );
-										$( "#content_ifr, #excerpt_ifr" )
-									.contents()
-									.find( "#tinymce" )
-									.contents()
-									.find( ".wpgc-possessive" )
-									.css( "background", "inherit" );
-								}
-							);
+							wpgc_set_grammar_highlight_colors( "inherit" );
 						}
-						spelling_highlight.forEach(
-							function (item) {
-								$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-spelling" )
-								.css( "background", "#FFC0C0" );
-								$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-spelling" )
-								.css( "background", "#FFC0C0" );
-							}
-						);
+						wpgc_set_spelling_highlight_color( "#FFC0C0" );
 						current_highlight = "spelling";
 						allow_save        = "false";
 					}
@@ -1230,244 +1335,29 @@
 			$( ".wpgc-grammar-highlight" ).click(
 				function () {
 					if (current_highlight == "grammar") {
-						complex_highlight.forEach(
-							function (item) {
-								$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-complex" )
-								.css( "background", "inherit" );
-								$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-complex" )
-								.css( "background", "inherit" );
-							}
-						);
-
-						contractions_highlight.forEach(
-							function (item) {
-									$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-contraction" )
-								.css( "background", "inherit" );
-									$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-contraction" )
-								.css( "background", "inherit" );
-							}
-						);
-
-						grammar_highlight.forEach(
-							function (item) {
-									$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-grammar" )
-								.css( "background", "inherit" );
-									$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-grammar" )
-								.css( "background", "inherit" );
-							}
-						);
-
-						hidden_highlight.forEach(
-							function (item) {
-									$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-hidden" )
-								.css( "background", "inherit" );
-									$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-hidden" )
-								.css( "background", "inherit" );
-							}
-						);
-
-						passive_highlight.forEach(
-							function (item) {
-									$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-passive" )
-								.css( "background", "inherit" );
-									$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-passive" )
-								.css( "background", "inherit" );
-							}
-						);
-
-						redundant_highlight.forEach(
-							function (item) {
-									$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-redundant" )
-								.css( "background", "inherit" );
-									$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-redundant" )
-								.css( "background", "inherit" );
-							}
-						);
-
-						possessive_highlight.forEach(
-							function (item) {
-									$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-possessive" )
-								.css( "background", "inherit" );
-									$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-possessive" )
-								.css( "background", "inherit" );
-							}
-						);
+						wpgc_set_grammar_highlight_colors( "inherit" );
 						allow_save        = "true";
 						current_highlight = "none";
 					} else {
 						if (current_highlight == "spelling") {
-							spelling_highlight.forEach(
-								function (item) {
-									$( ".wp-editor-area#content" )
-									.contents()
-									.find( ".wpgc-spelling" )
-									.css( "background", "inherit" );
-									$( "#content_ifr, #excerpt_ifr" )
-									.contents()
-									.find( "#tinymce" )
-									.contents()
-									.find( ".wpgc-spelling" )
-									.css( "background", "inherit" );
-								}
-							);
+							wpgc_set_spelling_highlight_color( "inherit" );
 						}
-						complex_highlight.forEach(
-							function (item) {
-								$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-complex" )
-								.css( "background", "#a3c5ff" );
-								$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-complex" )
-								.css( "background", "#a3c5ff" );
-							}
-						);
-
-						contractions_highlight.forEach(
-							function (item) {
-								$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-contraction" )
-								.css( "background", "#59c033" );
-								$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-contraction" )
-								.css( "background", "#59c033" );
-							}
-						);
-
-						grammar_highlight.forEach(
-							function (item) {
-								$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-grammar" )
-								.css( "background", "#59c033" );
-								$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-grammar" )
-								.css( "background", "#59c033" );
-							}
-						);
-
-						hidden_highlight.forEach(
-							function (item) {
-								$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-hidden" )
-								.css( "background", "#59c033" );
-								$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-hidden" )
-								.css( "background", "#59c033" );
-							}
-						);
-
-						passive_highlight.forEach(
-							function (item) {
-								$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-passive" )
-								.css( "background", "#59c033" );
-								$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-passive" )
-								.css( "background", "#59c033" );
-							}
-						);
-
-						redundant_highlight.forEach(
-							function (item) {
-								$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-redundant" )
-								.css( "background", "#59c033" );
-								$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-redundant" )
-								.css( "background", "#59c033" );
-							}
-						);
-
-						possessive_highlight.forEach(
-							function (item) {
-								$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-possessive" )
-								.css( "background", "#59c033" );
-								$( ".wp-editor-area#content" )
-								.contents()
-								.find( ".wpgc-possessive" )
-								.css( "background", "#59c033" );
-								$( "#content_ifr, #excerpt_ifr" )
-								.contents()
-								.find( "#tinymce" )
-								.contents()
-								.find( ".wpgc-possessive" )
-								.css( "background", "#59c033" );
-							}
-						);
+						wpgc_set_grammar_highlight_colors( {
+							".wpgc-complex": "#a3c5ff",
+							".wpgc-contraction": "#59c033",
+							".wpgc-grammar": "#59c033",
+							".wpgc-hidden": "#59c033",
+							".wpgc-passive": "#59c033",
+							".wpgc-redundant": "#59c033",
+							".wpgc-possessive": "#59c033",
+						} );
 						allow_save        = "false";
 						current_highlight = "grammar";
 					}
 				}
 			);
 
-			window.setTimeout(
+			wpgc_when_tinymce_ready(
 				function () {
 					var iframe = $( "#content_ifr, #excerpt_ifr" ).contents();
 
@@ -1742,8 +1632,7 @@
 							}
 						}
 					);
-				},
-				3000
+				}
 			);
 		}
 	);

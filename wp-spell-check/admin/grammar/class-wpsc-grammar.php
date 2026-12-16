@@ -14,8 +14,6 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 
 		foreach ( $error_list as $error ) {
 			$score += preg_match_all( "/\b" . $error . "\b/i", $to_check );
-			if ( preg_match_all( "/\b" . $error . "\b/i", $to_check ) >= 1 ) {
-			}
 		}
 
 		return $score;
@@ -31,8 +29,18 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 		return $count;
 	}
 
+	/**
+	 * Load grammar phrase list from errors.pws on disk.
+	 *
+	 * @return array<string>
+	 */
+	function get_grammar_error_list() {
+		$contents = wpgcx_read_file_contents( __DIR__ . WPSCX_ERROR_FILE );
+		$contents = str_replace( "\r\n", "\n", $contents );
+		return explode( "\n", $contents );
+	}
 
-	function check_pages() {
+	function check_pages( $error_list = null ) {
 		$start         = round( microtime( true ), 5 );
 		$wpscx_debug_q = wpscx_debug_queries_at_start();
 		$sql_count     = 0;
@@ -45,7 +53,6 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 		global $wpscx_ent_included;
 		global $wpscx_base_page_max;
 		$options_table   = $wpdb->prefix . 'spellcheck_grammar_options';
-		$wpsc_options    = $wpdb->prefix . 'spellcheck_options';
 		$page_table      = $wpdb->prefix . 'posts';
 		$ignore_table    = $wpdb->prefix . 'spellcheck_ignore';
 		$page_count      = 0;
@@ -53,10 +60,12 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 		$pro_error_count = 0;
 		set_time_limit( 6000 );
 
-		$max_pages = $wpsc_settings[138]->option_value;
-		// $max_pages = 5000;
+		$max_pages = intval( wpscx_get_option_value_by_name( 'pro_max_pages', '0' ) );
 		if ( ! $wpscx_ent_included ) {
-			$max_pages = $wpscx_base_page_max;
+			$max_pages = (int) $wpscx_base_page_max;
+		}
+		if ( 0 === $max_pages ) {
+			$max_pages = PHP_INT_MAX;
 		}
 
 		$results_table = $wpdb->prefix . 'spellcheck_grammar';
@@ -72,11 +81,9 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 			$page_list = SplFixedArray::fromArray( $wpdb->get_results( "SELECT post_content, post_title, ID FROM $page_table WHERE post_type='page'$post_status LIMIT $max_pages" ) );
 			++$sql_count;
 
-			$loc      = plugins_url( WPSCX_ERROR_FILE, __FILE__ );
-			$contents = wp_remote_retrieve_body( wp_remote_get( $loc ) );
-
-			$contents   = str_replace( "\r\n", "\n", $contents );
-			$error_list = explode( "\n", $contents );
+			if ( null === $error_list ) {
+				$error_list = $this->get_grammar_error_list();
+			}
 
 			$list_count = 0;
 			$error_hold = new SplFixedArray( 1 );
@@ -99,13 +106,16 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 				if ( strpos( $words_content, '[fep_submission_form]' ) ) {
 					continue;
 				}
+				if ( null !== $page_list[ $x ]->ID && ! wpgcx_post_eligible_for_grammar_bulk_scan( (int) $page_list[ $x ]->ID ) ) {
+					continue;
+				}
 				$words_content = do_shortcode( $words_content );
 				$words_content = wpscx_content_filter( $words_content );
 				$words_content = wpgcx_clean_all( $words_content, $wpsc_settings );
 
 				$score = $this->check_grammar( $words_content, $error_list );
 				if ( $page_count < $total_pages ) {
-					if ( null !== $page_list[ $x ]->ID ) {
+					if ( null !== $page_list[ $x ]->ID && $score > 0 ) {
 						// wpgcx_sql_insert(array("page_id" => $page_list[$x]->ID, "grammar" => $score));
 						$hold    = new SplFixedArray( 2 );
 						$hold[0] = $page_list[ $x ]->ID;
@@ -153,7 +163,7 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 			wpscx_print_debug( 'Grammar Page Content', round( $end - $start, 5 ), 0, round( memory_get_usage() / 1000, 5 ), $error_count, $wpscx_debug_q );
 	}
 
-	function check_posts() {
+	function check_posts( $error_list = null ) {
 		$start         = round( microtime( true ), 5 );
 		$wpscx_debug_q = wpscx_debug_queries_at_start();
 		$sql_count     = 0;
@@ -165,7 +175,6 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 		global $wpdb;
 		global $wpscx_ent_included;
 		global $wpscx_base_page_max;
-		$wpsc_options    = $wpdb->prefix . 'spellcheck_options';
 		$options_table   = $wpdb->prefix . 'spellcheck_grammar_options';
 		$ignore_table    = $wpdb->prefix . 'spellcheck_ignore';
 		$post_table      = $wpdb->prefix . 'posts';
@@ -177,10 +186,12 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 
 		$results_table = $wpdb->prefix . 'spellcheck_grammar';
 
-		$max_pages = $wpsc_settings[138]->option_value;
-		// $max_pages = 5000;
+		$max_pages = intval( wpscx_get_option_value_by_name( 'pro_max_pages', '0' ) );
 		if ( ! $wpscx_ent_included ) {
-			$max_pages = $wpscx_base_page_max;
+			$max_pages = (int) $wpscx_base_page_max;
+		}
+		if ( 0 === $max_pages ) {
+			$max_pages = PHP_INT_MAX;
 		}
 
 		// Get a list of all the custom post types
@@ -206,11 +217,9 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 			$posts_list = SplFixedArray::fromArray( $wpdb->get_results( "SELECT post_content, post_title, ID FROM $post_table WHERE post_type = 'post'" . $post_status . $post_type_list . ' LIMIT ' . $max_pages ) );
 			++$sql_count;
 
-			$loc      = plugins_url( WPSCX_ERROR_FILE, __FILE__ );
-			$contents = wp_remote_retrieve_body( wp_remote_get( $loc ) );
-
-			$contents   = str_replace( "\r\n", "\n", $contents );
-			$error_list = explode( "\n", $contents );
+			if ( null === $error_list ) {
+				$error_list = $this->get_grammar_error_list();
+			}
 
 			$list_count = 0;
 			$error_hold = new SplFixedArray( 1 );
@@ -233,6 +242,9 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 				if ( strpos( $words_content, '[fep_submission_form]' ) ) {
 					continue;
 				}
+				if ( null !== $posts_list[ $x ]->ID && ! wpgcx_post_eligible_for_grammar_bulk_scan( (int) $posts_list[ $x ]->ID ) ) {
+					continue;
+				}
 					$words_content = do_shortcode( $words_content );
 					$words_content = wpscx_content_filter( $words_content );
 					$words_content = wpgcx_clean_all( $words_content, $wpsc_settings );
@@ -240,7 +252,7 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 					$score = $this->check_grammar( $words_content, $error_list );
 
 				if ( $post_count < $total_pages ) {
-					if ( null !== $posts_list[ $x ]->ID ) {
+					if ( null !== $posts_list[ $x ]->ID && $score > 0 ) {
 						// wpgcx_sql_insert(array("page_id" => $posts_list[$x]->ID, "grammar" => $score));
 						$hold    = new SplFixedArray( 2 );
 						$hold[0] = $posts_list[ $x ]->ID;
@@ -300,8 +312,9 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 		// $start = time();
 		// $wpdb->update($options_table, array("option_value" => $start), array("option_name" => "scan_start_time")); $sql_count++;
 
-		$this->check_pages();
-		$this->check_posts();
+		$error_list = $this->get_grammar_error_list();
+		$this->check_pages( $error_list );
+		$this->check_posts( $error_list );
 	}
 
 	function scan_individual( $page_id ) {
@@ -310,11 +323,7 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 		global $wpdb;
 		$results_table = $wpdb->prefix . 'spellcheck_grammar';
 
-				$loc      = plugins_url( WPSCX_ERROR_FILE, __FILE__ );
-				$contents = wp_remote_retrieve_body( wp_remote_get( $loc ) );
-
-				$contents   = str_replace( "\r\n", "\n", $contents );
-				$error_list = explode( "\n", $contents );
+		$error_list = $this->get_grammar_error_list();
 
 		$post = get_post( $page_id ); // Get the post/page
 

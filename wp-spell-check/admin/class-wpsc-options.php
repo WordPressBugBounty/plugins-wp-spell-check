@@ -126,12 +126,17 @@ function wpscx_render_options() {
 			// Referer is valid - allow the request
 			// This handles stale nonces from browser cache while maintaining security via referer check
 		}
+		if ( ! function_exists( 'is_plugin_active' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$deactivate_pro = is_plugin_active( WPSCX_PRO_LOC );
 		$options->prepare_uninstall();
 		deactivate_plugins( 'wp-spell-check/wpspellcheck.php' );
-		if ( $wpscx_ent_included ) {
+		if ( $deactivate_pro ) {
 			deactivate_plugins( WPSCX_PRO_LOC );
 		}
-		wp_die( 'WP Spell Check has been deactivated. If you wish to use the plugin again you may activate it on the <a href="' . esc_url( admin_url( 'plugins.php' ) ) . '">WordPress plugin page</a>.' );
+		wp_safe_redirect( admin_url( 'plugins.php' ) );
+		exit;
 	}
 
 	$next_scan = wp_next_scheduled( 'admincheckcode', array( 10, 1 ) );
@@ -756,62 +761,61 @@ function wpscx_render_options() {
 		$user_id = get_current_user_id();
 		update_user_meta( $user_id, 'wpsc_usedyslexic', sanitize_text_field( wp_unslash( $_POST['wpsc_usedyslexic'] ) ) );
 
+		wpscx_refresh_wpsc_settings_cache();
 	}
 
 	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string
-	$settings = $wpdb->get_results( 'SELECT option_name, option_value FROM ' . $table_name );
-	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string
-	$grammar_settings = $wpdb->get_results( 'SELECT option_name, option_value FROM ' . $grammar_table );
+	$settings = $wpdb->get_results( 'SELECT option_name, option_value FROM ' . $table_name . ' ORDER BY id ASC' );
 
-	$grammar_pages = $grammar_settings[0]->option_value;
-	$grammar_posts = $grammar_settings[1]->option_value;
+	$grammar_pages = wpscx_get_grammar_option_value_by_name( 'check_pages' );
+	$grammar_posts = wpscx_get_grammar_option_value_by_name( 'check_posts' );
 
-	$email                    = $settings[0]->option_value;
-	$email_address            = $settings[1]->option_value;
-	$ignore_caps              = $settings[3]->option_value;
-	$check_pages              = $settings[4]->option_value;
-	$check_posts              = $settings[5]->option_value;
-	$check_menus              = $settings[7]->option_value;
-	$scan_frequency           = $settings[8]->option_value;
-	$scan_frequency_interval  = $settings[9]->option_value;
-	$email_frequency_interval = $settings[10]->option_value;
-	$language_setting         = $settings[11]->option_value;
-	$page_titles              = $settings[12]->option_value;
-	$post_titles              = $settings[13]->option_value;
-	$tags                     = $settings[14]->option_value;
-	$categories               = $settings[15]->option_value;
-	$seo_desc                 = $settings[16]->option_value;
-	$seo_titles               = $settings[17]->option_value;
-	$page_slugs               = $settings[18]->option_value;
-	$post_slugs               = $settings[19]->option_value;
-	$api_key                  = $settings[20]->option_value;
-	$ignore_emails            = $settings[23]->option_value;
-	$ignore_websites          = $settings[24]->option_value;
-	$check_sliders            = $settings[30]->option_value;
-	$check_media              = $settings[31]->option_value;
-	$highlight_words          = $settings[33]->option_value;
-	$check_ecommerce          = $settings[36]->option_value;
-	$check_cf7                = $settings[37]->option_value;
-	$check_tag_desc           = $settings[38]->option_value;
-	$check_tag_slug           = $settings[39]->option_value;
-	$check_cat_desc           = $settings[40]->option_value;
-	$check_cat_slug           = $settings[41]->option_value;
-	$check_custom             = $settings[42]->option_value;
-	$check_authors            = $settings[44]->option_value;
-	$check_authors_empty      = $settings[47]->option_value;
-	$check_menu_empty         = $settings[48]->option_value;
-	$check_page_titles_empty  = $settings[49]->option_value;
-	$check_post_titles_empty  = $settings[50]->option_value;
-	$check_tag_desc_empty     = $settings[51]->option_value;
-	$check_cat_desc_empty     = $settings[52]->option_value;
-	$check_page_seo_empty     = $settings[53]->option_value;
-	$check_post_seo_empty     = $settings[54]->option_value;
-	$check_media_seo_empty    = $settings[55]->option_value;
-	$check_media_empty        = $settings[56]->option_value;
-	$check_ecommerce_empty    = $settings[57]->option_value;
-	$check_page_drafts        = $settings[136]->option_value;
-	$check_post_drafts        = $settings[137]->option_value;
-	$check_widgets            = $settings[147]->option_value;
+	$email                    = wpscx_get_option_value_by_name( 'email' );
+	$email_address            = wpscx_get_option_value_by_name( 'email_address' );
+	$ignore_caps              = wpscx_get_option_value_by_name( 'ignore_caps' );
+	$check_pages              = wpscx_get_option_value_by_name( 'check_pages' );
+	$check_posts              = wpscx_get_option_value_by_name( 'check_posts' );
+	$check_menus              = wpscx_get_option_value_by_name( 'check_menus' );
+	$scan_frequency           = wpscx_get_option_value_by_name( 'scan_frequency' );
+	$scan_frequency_interval  = wpscx_get_option_value_by_name( 'scan_frequency_interval' );
+	$email_frequency_interval = wpscx_get_option_value_by_name( 'email_frequency_interval' );
+	$language_setting         = wpscx_get_option_value_by_name( 'language_setting' );
+	$page_titles              = wpscx_get_option_value_by_name( 'page_titles' );
+	$post_titles              = wpscx_get_option_value_by_name( 'post_titles' );
+	$tags                     = wpscx_get_option_value_by_name( 'tags' );
+	$categories               = wpscx_get_option_value_by_name( 'categories' );
+	$seo_desc                 = wpscx_get_option_value_by_name( 'seo_desc' );
+	$seo_titles               = wpscx_get_option_value_by_name( 'seo_titles' );
+	$page_slugs               = wpscx_get_option_value_by_name( 'page_slugs' );
+	$post_slugs               = wpscx_get_option_value_by_name( 'post_slugs' );
+	$api_key                  = wpscx_get_option_value_by_name( 'api_key' );
+	$ignore_emails            = wpscx_get_option_value_by_name( 'ignore_emails' );
+	$ignore_websites          = wpscx_get_option_value_by_name( 'ignore_websites' );
+	$check_sliders            = wpscx_get_option_value_by_name( 'check_sliders' );
+	$check_media              = wpscx_get_option_value_by_name( 'check_media' );
+	$highlight_words          = wpscx_get_option_value_by_name( 'highlight_word' );
+	$check_ecommerce          = wpscx_get_option_value_by_name( 'check_ecommerce' );
+	$check_cf7                = wpscx_get_option_value_by_name( 'check_cf7' );
+	$check_tag_desc           = wpscx_get_option_value_by_name( 'check_tag_desc' );
+	$check_tag_slug           = wpscx_get_option_value_by_name( 'check_tag_slug' );
+	$check_cat_desc           = wpscx_get_option_value_by_name( 'check_cat_desc' );
+	$check_cat_slug           = wpscx_get_option_value_by_name( 'check_cat_slug' );
+	$check_custom             = wpscx_get_option_value_by_name( 'check_custom' );
+	$check_authors            = wpscx_get_option_value_by_name( 'check_authors' );
+	$check_authors_empty      = wpscx_get_option_value_by_name( 'check_authors_empty' );
+	$check_menu_empty         = wpscx_get_option_value_by_name( 'check_menu_empty' );
+	$check_page_titles_empty  = wpscx_get_option_value_by_name( 'check_page_titles_empty' );
+	$check_post_titles_empty  = wpscx_get_option_value_by_name( 'check_post_titles_empty' );
+	$check_tag_desc_empty     = wpscx_get_option_value_by_name( 'check_tag_desc_empty' );
+	$check_cat_desc_empty     = wpscx_get_option_value_by_name( 'check_cat_desc_empty' );
+	$check_page_seo_empty     = wpscx_get_option_value_by_name( 'check_page_seo_empty' );
+	$check_post_seo_empty     = wpscx_get_option_value_by_name( 'check_post_seo_empty' );
+	$check_media_seo_empty    = wpscx_get_option_value_by_name( 'check_media_seo_empty' );
+	$check_media_empty        = wpscx_get_option_value_by_name( 'check_media_empty' );
+	$check_ecommerce_empty    = wpscx_get_option_value_by_name( 'check_ecommerce_empty' );
+	$check_page_drafts        = wpscx_get_option_value_by_name( 'scan_page_drafts' );
+	$check_post_drafts        = wpscx_get_option_value_by_name( 'scan_post_drafts' );
+	$check_widgets            = wpscx_get_option_value_by_name( 'check_widgets' );
 
 	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string, WHERE value is hardcoded
 	$page_data = $wpdb->get_results( 'SELECT keyword FROM ' . $ignore_table . " WHERE type='page';" );

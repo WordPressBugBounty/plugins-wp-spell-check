@@ -102,6 +102,74 @@ function wpscx_debug_logging_enabled() {
 }
 
 /**
+ * Resolve disk path and public URL for a language .pws file.
+ *
+ * @since 12.10.12
+ * @param string $language      Dictionary code (e.g. en_CA).
+ * @param bool   $ent_included  Pro scan uses Pro plugin dict folder.
+ * @return array{disk:string,url:string}
+ */
+function wpscx_get_pws_dictionary_paths( $language, $ent_included ) {
+	$language = preg_replace( '/[^a-zA-Z_]/', '', (string) $language );
+	if ( '' === $language ) {
+		$language = 'en_US';
+	}
+	if ( $ent_included ) {
+		return array(
+			'disk' => WP_PLUGIN_DIR . '/wp-spell-check-pro/admin/dict/' . $language . '.pws',
+			'url'  => plugins_url( '/wp-spell-check-pro/admin/dict/' . $language . '.pws' ),
+		);
+	}
+	return array(
+		'disk' => plugin_dir_path( __FILE__ ) . 'dict/' . $language . '.pws',
+		'url'  => plugins_url( '/dict/' . $language . '.pws', __FILE__ ),
+	);
+}
+
+/**
+ * Load .pws dictionary file from disk when possible; HTTP fallback.
+ *
+ * @since 12.10.12
+ * @param string $language     Dictionary code.
+ * @param bool   $ent_included Pro active.
+ * @return array{contents:string,source:string,disk_path:string,url:string,http_code:mixed,http_error:string}
+ */
+function wpscx_load_pws_dictionary_contents( $language, $ent_included ) {
+	$paths       = wpscx_get_pws_dictionary_paths( $language, $ent_included );
+	$contents    = '';
+	$source      = 'none';
+	$http_code   = '';
+	$http_error  = '';
+
+	if ( is_readable( $paths['disk'] ) ) {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local plugin dict read.
+		$contents = file_get_contents( $paths['disk'] );
+		if ( false !== $contents && '' !== $contents ) {
+			$source = 'disk';
+		} else {
+			$contents = '';
+		}
+	}
+
+	if ( '' === $contents ) {
+		$response  = wp_remote_get( $paths['url'] );
+		$http_code = is_wp_error( $response ) ? 'wp_error' : wp_remote_retrieve_response_code( $response );
+		$http_error = is_wp_error( $response ) ? $response->get_error_message() : '';
+		$contents  = wp_remote_retrieve_body( $response );
+		$source    = 'http';
+	}
+
+	return array(
+		'contents'   => (string) $contents,
+		'source'     => $source,
+		'disk_path'  => $paths['disk'],
+		'url'        => $paths['url'],
+		'http_code'  => $http_code,
+		'http_error' => $http_error,
+	);
+}
+
+/**
  * Match WP admin Posts/Pages "All" tab count (excludes trash and auto-draft).
  *
  * @since 11.10
@@ -134,6 +202,52 @@ function wpscx_wp_admin_all_count( $post_type ) {
  */
 function wpscx_wp_admin_all_status_where() {
 	return " AND post_status IN ('publish','future','draft','pending','private')";
+}
+
+/**
+ * SQL WHERE fragment for page/post scans (matches spell-check draft options).
+ *
+ * @since 11.11
+ *
+ * @param string $post_type Post type slug: `page` or `post`.
+ * @return string
+ */
+function wpscx_scan_post_status_where( $post_type ) {
+	global $wpsc_settings;
+
+	if ( 'page' === $post_type ) {
+		if ( isset( $wpsc_settings[136] ) && 'true' === $wpsc_settings[136]->option_value ) {
+			return " AND (post_status='publish' OR post_status='draft')";
+		}
+		return " AND post_status='publish'";
+	}
+
+	if ( isset( $wpsc_settings[137] ) && 'true' === $wpsc_settings[137]->option_value ) {
+		return " AND (post_status='publish' OR post_status='draft')";
+	}
+	return " AND post_status='publish'";
+}
+
+/**
+ * SQL WHERE fragment for scans that load pages and posts in one query.
+ *
+ * Why: broken-code scans use one query for both types, so the page and post
+ * draft options must be applied per post type inside the same fragment.
+ *
+ * @since 11.11
+ *
+ * @return string
+ */
+function wpscx_scan_page_and_post_status_where() {
+	global $wpsc_settings;
+
+	$page_drafts = isset( $wpsc_settings[136] ) && 'true' === $wpsc_settings[136]->option_value;
+	$post_drafts = isset( $wpsc_settings[137] ) && 'true' === $wpsc_settings[137]->option_value;
+
+	$page_where = $page_drafts ? "post_status IN ('publish','draft')" : "post_status='publish'";
+	$post_where = $post_drafts ? "post_status IN ('publish','draft')" : "post_status='publish'";
+
+	return " AND ((post_type='page' AND $page_where) OR (post_type='post' AND $post_where))";
 }
 
 /**
@@ -2440,22 +2554,31 @@ function wpscx_dictionary_init( $dict_file ) {
 	global $wpdb;
 	$table_name    = $wpdb->prefix . 'spellcheck_words';
 	$dict_table    = $wpdb->prefix . 'spellcheck_dictionary';
-	$wpsc_haystack = null;
+	$wpsc_haystack = array();
 
 	$wpscx_dict_list = $wpdb->get_results( "SELECT * FROM $dict_table;" );
 	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string 'spellcheck_words'.
 	$wpscx_ignore_list = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . esc_sql( $table_name ) . ' WHERE ignore_word=%d', 1 ) );
 
 	foreach ( $dict_file as $value ) {
-		$wpsc_haystack[ strtoupper( stripslashes( $value ) ) ] = 1;
+		$key = strtoupper( trim( stripslashes( (string) $value ), "\r\n\t\0 " ) );
+		if ( '' !== $key ) {
+			$wpsc_haystack[ $key ] = 1;
+		}
 	}
 
 	foreach ( $wpscx_dict_list as $value ) {
-		$wpsc_haystack[ strtoupper( stripslashes( $value->word ) ) ] = 1;
+		$key = strtoupper( trim( stripslashes( (string) $value->word ), "\r\n\t\0 " ) );
+		if ( '' !== $key ) {
+			$wpsc_haystack[ $key ] = 1;
+		}
 	}
 
 	foreach ( $wpscx_ignore_list as $value ) {
-		$wpsc_haystack[ strtoupper( stripslashes( $value->word ) ) ] = 1;
+		$key = strtoupper( trim( stripslashes( (string) $value->word ), "\r\n\t\0 " ) );
+		if ( '' !== $key ) {
+			$wpsc_haystack[ $key ] = 1;
+		}
 	}
 
 	return $wpsc_haystack;
@@ -2680,6 +2803,7 @@ function wphcx_clear_scan() {
 	$options_table = $wpdb->prefix . 'spellcheck_options';
 
 	$wpdb->update( $options_table, array( 'option_value' => 'false' ), array( 'option_name' => 'html_scan_running' ) );
+	wpscx_sync_wpsc_settings_option_value( 'html_scan_running', 'false' );
 }
 
 function wpscx_clear_results( $clear_type = '' ) {
@@ -2773,6 +2897,67 @@ function wpscx_set_scan_in_progress( $rng_seed = 0 ) {
 }
 
 /**
+ * Get a value from spellcheck_options by option_name (uses cache when loaded).
+ *
+ * @since 12.10.8
+ *
+ * @param string $option_name Option row name.
+ * @param string $default     Value if missing.
+ * @return string
+ */
+function wpscx_get_option_value_by_name( $option_name, $default = '' ) {
+	global $wpsc_settings;
+
+	wpscx_set_global_vars();
+	if ( isset( $wpsc_settings ) && is_iterable( $wpsc_settings ) ) {
+		foreach ( $wpsc_settings as $setting ) {
+			if ( is_object( $setting ) && isset( $setting->option_name ) && $option_name === $setting->option_name ) {
+				return (string) $setting->option_value;
+			}
+		}
+	}
+
+	global $wpdb;
+	$table = $wpdb->prefix . 'spellcheck_options';
+	$value = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$table} WHERE option_name = %s LIMIT 1", $option_name ) );
+	if ( null === $value || false === $value ) {
+		return $default;
+	}
+	return (string) $value;
+}
+
+/**
+ * Get a value from spellcheck_grammar_options by option_name.
+ *
+ * @since 12.10.8
+ *
+ * @param string $option_name Option row name.
+ * @param string $default     Value if missing.
+ * @return string
+ */
+function wpscx_get_grammar_option_value_by_name( $option_name, $default = '' ) {
+	global $wpdb;
+	$table = $wpdb->prefix . 'spellcheck_grammar_options';
+	$value = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$table} WHERE option_name = %s LIMIT 1", $option_name ) );
+	if ( null === $value || false === $value ) {
+		return $default;
+	}
+	return (string) $value;
+}
+
+/**
+ * Whether a spellcheck_options flag is set to true.
+ *
+ * @since 12.10.8
+ *
+ * @param string $option_name Option row name.
+ * @return bool
+ */
+function wpscx_option_is_true( $option_name ) {
+	return 'true' === wpscx_get_option_value_by_name( $option_name );
+}
+
+/**
  * Mirror spellcheck_options updates into the cached $wpsc_settings array for the current request.
  *
  * @since 12.4
@@ -2792,6 +2977,27 @@ function wpscx_sync_wpsc_settings_option_value( $option_name, $option_value ) {
 			$setting->option_value = $option_value;
 			return;
 		}
+	}
+}
+
+/**
+ * Reload spellcheck_options into $wpsc_settings after direct DB updates.
+ *
+ * @since 12.10.8
+ */
+function wpscx_refresh_wpsc_settings_cache() {
+	global $wpdb;
+	global $wpsc_settings;
+
+	$table = $wpdb->prefix . 'spellcheck_options';
+	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name from prefix only.
+	$rows = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY id" );
+	if ( empty( $rows ) ) {
+		return;
+	}
+	$wpsc_settings = new SplFixedArray( count( $rows ) + 1 );
+	for ( $x = 0; $x < count( $rows ); $x++ ) {
+		$wpsc_settings[ $x ] = $rows[ $x ];
 	}
 }
 
@@ -2863,20 +3069,11 @@ function wpscx_scan_site_event( $rng_seed = 0, $log_debug = true ) {
 		wpscx_clear_results();
 	}
 
-	if ( $wpscx_ent_included ) {
-		if ( '' != $wpsc_settings[11]->option_value ) {
-			$loc = plugins_url( '/wp-spell-check-pro/admin/dict/' . $wpsc_settings[11]->option_value . '.pws' );
-		} else {
-			$loc = plugins_url( '/dict/en_US.pws', __FILE__ );
-		}
-	} elseif ( '' != $wpsc_settings[11]->option_value ) {
-		$loc = plugins_url( '/dict/' . $wpsc_settings[11]->option_value . '.pws', __FILE__ );
-	} else {
-		$loc = plugins_url( '/dict/en_US.pws', __FILE__ );
-	}
-	$contents = wp_remote_retrieve_body( wp_remote_get( $loc ) );
+	$language_setting = wpscx_get_option_value_by_name( 'language_setting', 'en_US' );
+	$pws_load         = wpscx_load_pws_dictionary_contents( $language_setting, ! empty( $wpscx_ent_included ) );
+	$contents         = $pws_load['contents'];
 
-	$contents  = str_replace( "\r\n", "\n", $contents );
+	$contents  = str_replace( array( "\r\n", "\r" ), "\n", $contents );
 	$dict_file = explode( "\n", $contents );
 
 	$wpsc_haystack = wpscx_dictionary_init( $dict_file );
@@ -3010,46 +3207,61 @@ function wpscx_show_feature_window() {
 
 
 function wphcx_check_scan_progress() {
-	global $wpdb;
-	global $wpsc_settings;
-
-	$scan_in_progress = false;
-
-	if ( isset( $wpsc_settings[141] ) && $wpsc_settings[141] && 'true' === $wpsc_settings[141]->option_value ) {
-		$scan_in_progress = true;
-	}
-
-	return $scan_in_progress;
+	return wpscx_option_is_true( 'html_scan_running' );
 }
 
 function wpscx_check_scan_progress() {
-	global $wpdb;
-	global $wpsc_settings;
-
-	$scan_in_progress = false;
-
-	for ( $x = 66; $x <= 86; $x++ ) {
-		if ( isset( $wpsc_settings[ $x ] ) && $wpsc_settings[ $x ] && 'true' === $wpsc_settings[ $x ]->option_value ) {
-			$scan_in_progress = true;
+	$flags = array(
+		'page_sip',
+		'post_sip',
+		'seo_title_sip',
+		'seo_desc_sip',
+		'media_sip',
+		'author_sip',
+		'cf7_sip',
+		'menu_sip',
+		'page_title_sip',
+		'post_title_sip',
+		'tag_title_sip',
+		'tag_desc_sip',
+		'tag_slug_sip',
+		'cat_title_sip',
+		'cat_desc_sip',
+		'cat_slug_sip',
+		'page_slug_sip',
+		'post_slug_sip',
+		'slider_sip',
+		'ecommerce_sip',
+	);
+	foreach ( $flags as $flag ) {
+		if ( wpscx_option_is_true( $flag ) ) {
+			return true;
 		}
 	}
-
-	return $scan_in_progress;
+	return false;
 }
 
 function wpscx_check_empty_scan_progress() {
-	global $wpdb;
-	global $wpsc_settings;
-
-	$scan_in_progress = false;
-
-	for ( $x = 87; $x <= 98; $x++ ) {
-		if ( 'true' === $wpsc_settings[ $x ]->option_value ) {
-			$scan_in_progress = true;
+	$flags = array(
+		'empty_page_seo_sip',
+		'empty_post_seo_sip',
+		'empty_media_seo_sip',
+		'empty_author_sip',
+		'empty_menu_sip',
+		'empty_page_title_sip',
+		'empty_post_title_sip',
+		'empty_tag_desc_sip',
+		'empty_cat_desc_sip',
+		'empty_ecommerce_sip',
+		'empty_media_sip',
+		'empty_free_sip',
+	);
+	foreach ( $flags as $flag ) {
+		if ( wpscx_option_is_true( $flag ) ) {
+			return true;
 		}
 	}
-
-	return $scan_in_progress;
+	return false;
 }
 
 function wpscx_regex_pattern( $to_replace ) {
@@ -3059,4 +3271,176 @@ function wpscx_regex_pattern( $to_replace ) {
 	// $regex = "/(?![^<]*>)(?<=\s|^|-|>|\"|“|\[)" . $to_replace . "(?=[^0-9'’`ÀàÂâÆæÈèÉéÊêËëÎîÏïÔôŒœÙùÛûÜüŸÿüáÁéÉíÍñÑóÓúÚüÜ¿¡«»€a-zA-Z])/m";
 	$regex = "/(?![^<]*>)(?<=\s|^|-|>|\"|“|\[|\(|'|’|”|‘|“|’s|'s|‘s|\)|\^)" . $to_replace . "(?=\s|$|-|<|\.|\"|”\s|\]|,|\*|\)|!|'|\?|>|’|”|‘|“|\(|\^)/um";
 	return $regex;
+}
+
+/**
+ * @since 12.9
+ * Bucket key for empty-field rows that should display as one combined entry.
+ *
+ * @param string $page_type Empty-field page_type from spellcheck_empty.
+ * @return string|null Group bucket or null if not grouped.
+ */
+function wpscx_empty_field_group_bucket( $page_type ) {
+	static $map = null;
+	if ( null === $map ) {
+		$map = array();
+		foreach ( array( 'SEO Page Title', 'SEO Page Description' ) as $type ) {
+			$map[ $type ] = 'seo_page';
+		}
+		foreach ( array( 'SEO Post Title', 'SEO Post Description' ) as $type ) {
+			$map[ $type ] = 'seo_post';
+		}
+		foreach ( array(
+			'Media Title',
+			'Media Description',
+			'Media Caption',
+			'Media Alternate Text',
+			'SEO Media Title',
+			'SEO Media Description',
+		) as $type ) {
+			$map[ $type ] = 'media';
+		}
+	}
+	return isset( $map[ $page_type ] ) ? $map[ $page_type ] : null;
+}
+
+/**
+ * @since 12.9
+ */
+function wpscx_empty_field_group_label( $bucket ) {
+	switch ( $bucket ) {
+		case 'seo_page':
+			return 'SEO Page Title & Description';
+		case 'seo_post':
+			return 'SEO Post Title & Description';
+		case 'media':
+			return 'Media Empty Fields';
+		default:
+			return '';
+	}
+}
+
+/**
+ * @since 12.9
+ */
+function wpscx_empty_seo_prefill_for_post( $post_id ) {
+	$post_id = (int) $post_id;
+	$title   = '';
+	$desc    = '';
+	if ( is_plugin_active( 'wordpress-seo/wp-seo.php' ) ) {
+		$title = (string) get_post_meta( $post_id, '_yoast_wpseo_title', true );
+		$desc  = (string) get_post_meta( $post_id, '_yoast_wpseo_metadesc', true );
+	} elseif ( is_plugin_active( 'all-in-one-seo-pack/all_in_one_seo_pack.php' ) ) {
+		$title = (string) get_post_meta( $post_id, '_aioseo_title', true );
+		$desc  = (string) get_post_meta( $post_id, '_aioseo_description', true );
+	} elseif ( is_plugin_active( 'seo-by-rank-math/rank-math.php' ) ) {
+		$title = (string) get_post_meta( $post_id, 'rank_math_title', true );
+		$desc  = (string) get_post_meta( $post_id, 'rank_math_description', true );
+	}
+	return array(
+		'title'       => $title,
+		'description' => $desc,
+	);
+}
+
+/**
+ * @since 12.9
+ */
+function wpscx_empty_media_prefill_for_post( $post_id ) {
+	$post = get_post( (int) $post_id );
+	if ( ! $post ) {
+		return array();
+	}
+	$seo = wpscx_empty_seo_prefill_for_post( (int) $post_id );
+	return array(
+		'Media Title'            => $post->post_title,
+		'Media Description'      => $post->post_content,
+		'Media Caption'            => $post->post_excerpt,
+		'Media Alternate Text'     => (string) get_post_meta( $post->ID, '_wp_attachment_image_alt', true ),
+		'SEO Media Title'          => $seo['title'],
+		'SEO Media Description'    => $seo['description'],
+	);
+}
+
+/**
+ * @since 12.9
+ * Merge empty-field result rows that belong to the same post/media item.
+ *
+ * @param array $rows List table rows.
+ * @return array
+ */
+function wpscx_group_empty_result_rows( $rows ) {
+	$pool       = array();
+	$ungrouped  = array();
+
+	foreach ( $rows as $row ) {
+		$bucket = wpscx_empty_field_group_bucket( $row['page_type'] );
+		if ( null === $bucket ) {
+			$ungrouped[] = $row;
+			continue;
+		}
+		$key = $bucket . ':' . (int) $row['page_id'];
+		if ( ! isset( $pool[ $key ] ) ) {
+			$pool[ $key ] = array();
+		}
+		$pool[ $key ][] = $row;
+	}
+
+	$grouped = array();
+	foreach ( $pool as $bucket_key => $members ) {
+		$parts      = explode( ':', $bucket_key, 2 );
+		$group_key  = $parts[0];
+		$page_id    = isset( $parts[1] ) ? (int) $parts[1] : 0;
+		usort(
+			$members,
+			function ( $a, $b ) {
+				return strcasecmp( $a['page_type'], $b['page_type'] );
+			}
+		);
+		$primary         = $members[0];
+		$member_payload  = array();
+		$group_ignore_ids = array();
+		foreach ( $members as $member ) {
+			$group_ignore_ids[] = (int) $member['id'];
+			$member_payload[]   = array(
+				'id'        => (int) $member['id'],
+				'page_type' => $member['page_type'],
+			);
+		}
+		$prefill = array();
+		if ( 'seo_page' === $group_key || 'seo_post' === $group_key ) {
+			$prefill = wpscx_empty_seo_prefill_for_post( $page_id );
+		} elseif ( 'media' === $group_key ) {
+			$prefill = wpscx_empty_media_prefill_for_post( $page_id );
+		}
+		$grouped[] = array(
+			'id'               => $primary['id'],
+			'word'             => $primary['word'],
+			'page_name'        => $primary['page_name'],
+			'page_type'        => wpscx_empty_field_group_label( $group_key ),
+			'page_id'          => $primary['page_id'],
+			'group_meta'       => array(
+				'bucket'  => $group_key,
+				'members' => $member_payload,
+				'prefill' => $prefill,
+			),
+			'group_ignore_ids' => $group_ignore_ids,
+		);
+	}
+
+	return array_merge( $grouped, $ungrouped );
+}
+
+/**
+ * @since 12.9
+ */
+function wpscx_empty_ignore_checkbox_html( $item ) {
+	$ids = array();
+	if ( ! empty( $item['group_ignore_ids'] ) && is_array( $item['group_ignore_ids'] ) ) {
+		$ids = array_map( 'intval', $item['group_ignore_ids'] );
+	} else {
+		$ids = array( (int) $item['id'] );
+	}
+	$value = implode( '|', $ids );
+	return '<input type="checkbox" class="wpsc-ignore-checkbox" name="ignore-word[]" value="' . esc_attr( $value ) . '" /> Ignore';
 }

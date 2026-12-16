@@ -337,6 +337,51 @@ body.wpsc-admin-page.wpsc-theme-dark
   color: #e0e0e0;
 }
 
+/* Inline edit rows (SEO title/description, empty fields) */
+body.wpsc-admin-page.wpsc-theme-dark tr.wpsc-editor td {
+  background: var(--wpsc-zebra-odd);
+  color: #e0e0e0;
+  border-color: #2a2342;
+}
+
+body.wpsc-admin-page.wpsc-theme-dark tr.wpsc-editor .wpsc-edit-content p,
+body.wpsc-admin-page.wpsc-theme-dark tr.wpsc-editor .wpsc-edit-content h4,
+body.wpsc-admin-page.wpsc-theme-dark tr.wpsc-editor .wpsc-edit-content h4.seo {
+  color: #e0e0e0;
+}
+
+body.wpsc-admin-page.wpsc-theme-dark tr.wpsc-editor .wpsc-edit-content strong {
+  color: var(--wpsc-color-success);
+}
+
+body.wpsc-admin-page.wpsc-theme-dark tr.wpsc-editor .wpsc-edit-content span,
+body.wpsc-admin-page.wpsc-theme-dark tr.wpsc-editor .wpsc-edit-content label {
+  color: var(--wpsc-color-success);
+}
+
+body.wpsc-admin-page.wpsc-theme-dark tr.wpsc-editor input.wpsc-edit-field,
+body.wpsc-admin-page.wpsc-theme-dark tr.wpsc-editor input[type="text"].edit-field {
+  background-color: #2a2342 !important;
+  color: #e0e0e0 !important;
+  border-color: #5b9fd4;
+}
+
+/* SEO fields: default orange border; JS sets green/orange/red from length (inline) */
+body.wpsc-admin-page.wpsc-theme-dark tr.wpsc-editor input.edit-seo-title,
+body.wpsc-admin-page.wpsc-theme-dark tr.wpsc-editor input.edit-seo-desc {
+  background-color: #2a2342 !important;
+  color: #e0e0e0;
+  border-width: 3px !important;
+  border-style: solid !important;
+  border-color: orange;
+}
+
+body.wpsc-admin-page.wpsc-theme-dark tr.wpsc-editor .wpsc-buttons .button-secondary {
+  color: #e0e0e0;
+  border-color: #5b9fd4;
+  background: #2a2342;
+}
+
 /* Broken Code page – top scan container (instructions + scan buttons) */
 body.wpsc-admin-page.wpsc-theme-dark
   #wphc-scan-results-tab
@@ -758,6 +803,47 @@ body.wpsc-admin-page.wpsc-theme-dark #footer-thankyou a:hover {
     .wpsc-stats-summary {
     background: var(--wpsc-card-bg);
     color: #e0e0e0;
+  }
+  body.wpsc-admin-page.wpsc-theme-system tr.wpsc-editor td {
+    background: var(--wpsc-zebra-odd);
+    color: #e0e0e0;
+    border-color: #2a2342;
+  }
+  body.wpsc-admin-page.wpsc-theme-system tr.wpsc-editor .wpsc-edit-content p,
+  body.wpsc-admin-page.wpsc-theme-system tr.wpsc-editor .wpsc-edit-content h4,
+  body.wpsc-admin-page.wpsc-theme-system tr.wpsc-editor .wpsc-edit-content h4.seo {
+    color: #e0e0e0;
+  }
+  body.wpsc-admin-page.wpsc-theme-system tr.wpsc-editor .wpsc-edit-content strong {
+    color: var(--wpsc-color-success);
+  }
+  body.wpsc-admin-page.wpsc-theme-system tr.wpsc-editor .wpsc-edit-content span,
+  body.wpsc-admin-page.wpsc-theme-system tr.wpsc-editor .wpsc-edit-content label {
+    color: var(--wpsc-color-success);
+  }
+  body.wpsc-admin-page.wpsc-theme-system tr.wpsc-editor input.wpsc-edit-field,
+  body.wpsc-admin-page.wpsc-theme-system
+    tr.wpsc-editor
+    input[type="text"].edit-field {
+    background-color: #2a2342 !important;
+    color: #e0e0e0 !important;
+    border-color: #5b9fd4;
+  }
+  body.wpsc-admin-page.wpsc-theme-system tr.wpsc-editor input.edit-seo-title,
+  body.wpsc-admin-page.wpsc-theme-system tr.wpsc-editor input.edit-seo-desc {
+    background-color: #2a2342 !important;
+    color: #e0e0e0;
+    border-width: 3px !important;
+    border-style: solid !important;
+    border-color: orange;
+  }
+  body.wpsc-admin-page.wpsc-theme-system
+    tr.wpsc-editor
+    .wpsc-buttons
+    .button-secondary {
+    color: #e0e0e0;
+    border-color: #5b9fd4;
+    background: #2a2342;
   }
   body.wpsc-admin-page.wpsc-theme-system .request-feature-popup,
   body.wpsc-admin-page.wpsc-theme-system .request-feature {
