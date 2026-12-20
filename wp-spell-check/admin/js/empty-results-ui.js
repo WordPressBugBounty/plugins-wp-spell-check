@@ -275,14 +275,14 @@
               : "";
           var formattedCount = Number(response.emptyEPS).toLocaleString();
           var upgradeUrl =
-            "https://www.wpspellcheck.com/pricing/?utm_source=baseplugin&utm_campaign=upgradeSEO&utm_medium=seo_scan&utm_content=" +
+            "https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeSEO&utm_medium=seo_scan&utm_content=" +
             version;
           $(".empty-eps-message").html(
             "<h3 class='sc-message error'><strong>" +
               formattedCount +
               " SEO opportunities found</strong><br />Missing SEO info could be costing you traffic.<br />Unlock the full report and AI suggestions.<br /><strong><a href='" +
               upgradeUrl +
-              "' target='_blank'>&#128073; Upgrade to Pro</a></strong></h3>",
+              "' target='_blank'>&#128073; Click here to upgrade to Pro</a></strong></h3>",
           );
         }
         $(".sc-time").html("Last scan took " + response.scanTime);

@@ -458,7 +458,7 @@ class Wpscx_Results_Utils {
 		return $word_list;
 	}
 
-	function add_to_dictionary( $ids ) {
+	function add_to_dictionary( $ids, $source = 'scan' ) {
 		$ids = is_array( $ids ) ? $ids : array( $ids );
 		global $wpdb;
 		global $wpscx_ent_included;
@@ -487,10 +487,12 @@ class Wpscx_Results_Utils {
 			$ignore_check = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . $table_name . ' WHERE word=%s AND ignore_word = true', $ignore_word ) );
 
 			if ( sizeof( (array) $check ) < 1 && sizeof( (array) $ignore_check ) < 1 ) {
-				$wpdb->insert( $dictionary_table, array( 'word' => stripslashes( $word ) ) );
-
-				$wpdb->delete( $table_name, array( 'word' => $word ) );
-				$word_list[0] = $word_list[0] . stripslashes( $word ) . ', ';
+				$inserted = $wpdb->insert( $dictionary_table, array( 'word' => stripslashes( $word ) ) );
+				if ( false !== $inserted ) {
+					wpsc_report_dictionary_word( stripslashes( $word ), $source );
+					$wpdb->delete( $table_name, array( 'word' => $word ) );
+					$word_list[0] = $word_list[0] . stripslashes( $word ) . ', ';
+				}
 
 			} elseif ( sizeof( (array) $check_dict ) <= 0 ) {
 				$word_list[1]     .= stripslashes( $word ) . ', ';
@@ -1226,7 +1228,7 @@ class Wpscx_Results_Utils {
 			$url       = admin_url( 'admin-ajax.php?action=wpscx_changelog' );
 			$view_link = '<a target="_blank" href="' . $url . '">Click here</a> to view the changelog';
 		} else {
-			$view_link = '<span class="sc-message" style="color: grey; width: auto!important; font-weight: 700!important; display: inline!important; padding: 0px!important;">Click here to view the changelog</a><span class="wpsc-mouseover-button-change-2" style="border-radius: 29px; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;">?</span><span class="wpsc-mouseover-text-change-2"><span style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;"> This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To view the changelog, <a href="https://www.wpspellcheck.com/pricing/?utm_source=baseplugin&utm_campaign=upgradespellch&utm_medium=changelog&utm_content=' . esc_attr( $wpsc_version ) . '" target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span>';
+			$view_link = '<span class="sc-message" style="color: grey; width: auto!important; font-weight: 700!important; display: inline!important; padding: 0px!important;">Click here to view the changelog</a><span class="wpsc-mouseover-button-change-2" style="border-radius: 29px; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;">?</span><span class="wpsc-mouseover-text-change-2"><span style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;"> This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To view the changelog, <a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradespellch&utm_medium=changelog&utm_content=' . esc_attr( $wpsc_version ) . '" target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span>';
 		}
 		if ( sizeof( (array) $mass_edit_list ) > 0 && $wpscx_ent_included ) {
 			$return_message  = wpsc_mass_edit( $mass_edit_list );

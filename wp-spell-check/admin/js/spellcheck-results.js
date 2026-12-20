@@ -719,14 +719,14 @@
 						: "";
 						var formattedCount = Number( response.epsCount ).toLocaleString();
 						var upgradeUrl =
-							"https://www.wpspellcheck.com/pricing/?utm_source=baseplugin&utm_campaign=upgradespellch&utm_medium=spellcheck_scan&utm_content=" +
+							"https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradespellch&utm_medium=spellcheck_scan&utm_content=" +
 							version;
 						$( ".sc-eps" ).html(
 							"<strong>" +
 							formattedCount +
-							" spelling errors found across your website</strong><br />Upgrade to scan and fix your entire site.<br /><strong><a href='" +
+							" spelling errors found across your website</strong><br />Upgrade to fix your entire site.<br /><strong><a href='" +
 							upgradeUrl +
-							"' target='_blank'>Click Here to Fix all errors now</a></strong>"
+							"' target='_blank'>&#128073; Click here to upgrade to Pro</a></strong>"
 						);
 					}
 

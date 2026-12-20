@@ -252,8 +252,13 @@ function wpscx_dictionary_render() {
 				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table names are safe
 				$check_dict = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . $dict_table . ' WHERE word=%s', str_replace( "\'", "'", $word ) ) );
 				if ( sizeof( (array) $check_word ) <= 0 && sizeof( (array) $check_dict ) <= 0 ) {
-					$wpdb->insert( $dict_table, array( 'word' => stripslashes( $word ) ) );
-					$added_message .= stripslashes( $word ) . ', ';
+					$inserted = $wpdb->insert( $dict_table, array( 'word' => stripslashes( $word ) ) );
+					if ( false !== $inserted ) {
+						if ( function_exists( 'wpsc_report_dictionary_word' ) ) {
+							wpsc_report_dictionary_word( stripslashes( $word ), 'manual' );
+						}
+						$added_message .= stripslashes( $word ) . ', ';
+					}
 				} elseif ( sizeof( (array) $check_dict ) <= 0 ) {
 					$show_error_ignore     = true;
 					$ignore_error_message .= stripslashes( $word ) . ', ';

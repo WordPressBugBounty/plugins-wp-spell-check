@@ -70,9 +70,7 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 
 		$results_table = $wpdb->prefix . 'spellcheck_grammar';
 
-		if ( 'true' === $wpsc_settings[136]->option_value ) {
-			$post_status = " AND (post_status='publish' OR post_status='draft')"; } else {
-			$post_status = " AND post_status='publish'"; }
+		$post_status = wpscx_scan_post_status_where( 'page' );
 
 			$total_pages = $max_pages;
 			if ( 0 === $total_pages ) {
@@ -205,9 +203,7 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 						$post_type_list  = trim( $post_type_list, ' OR ' );
 						$post_type_list .= ')';
 
-		if ( 'true' === $wpsc_settings[137]->option_value ) {
-			$post_status = " AND (post_status='publish' OR post_status='draft')"; } else {
-			$post_status = " AND post_status='publish'"; }
+		$post_status = wpscx_scan_post_status_where( 'post' );
 
 			$total_pages = $max_pages;
 			if ( 0 === $total_pages ) {

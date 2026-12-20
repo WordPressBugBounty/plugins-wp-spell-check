@@ -213,16 +213,11 @@ function wpscx_wp_admin_all_status_where() {
  * @return string
  */
 function wpscx_scan_post_status_where( $post_type ) {
-	global $wpsc_settings;
+	$include_drafts = 'page' === $post_type
+		? wpscx_option_is_true( 'scan_page_drafts' )
+		: wpscx_option_is_true( 'scan_post_drafts' );
 
-	if ( 'page' === $post_type ) {
-		if ( isset( $wpsc_settings[136] ) && 'true' === $wpsc_settings[136]->option_value ) {
-			return " AND (post_status='publish' OR post_status='draft')";
-		}
-		return " AND post_status='publish'";
-	}
-
-	if ( isset( $wpsc_settings[137] ) && 'true' === $wpsc_settings[137]->option_value ) {
+	if ( $include_drafts ) {
 		return " AND (post_status='publish' OR post_status='draft')";
 	}
 	return " AND post_status='publish'";
@@ -239,10 +234,8 @@ function wpscx_scan_post_status_where( $post_type ) {
  * @return string
  */
 function wpscx_scan_page_and_post_status_where() {
-	global $wpsc_settings;
-
-	$page_drafts = isset( $wpsc_settings[136] ) && 'true' === $wpsc_settings[136]->option_value;
-	$post_drafts = isset( $wpsc_settings[137] ) && 'true' === $wpsc_settings[137]->option_value;
+	$page_drafts = wpscx_option_is_true( 'scan_page_drafts' );
+	$post_drafts = wpscx_option_is_true( 'scan_post_drafts' );
 
 	$page_where = $page_drafts ? "post_status IN ('publish','draft')" : "post_status='publish'";
 	$post_where = $post_drafts ? "post_status IN ('publish','draft')" : "post_status='publish'";
@@ -2927,6 +2920,62 @@ function wpscx_get_option_value_by_name( $option_name, $default = '' ) {
 }
 
 /**
+ * Report a newly added custom dictionary word to wpspellcheck.com (fire-and-forget).
+ *
+ * @since 12.10.12
+ *
+ * @param string $word   Word added locally.
+ * @param string $source Origin: scan, editor, or manual.
+ */
+function wpsc_report_dictionary_word( $word, $source = 'scan' ) {
+	$word = trim( (string) $word );
+	if ( '' === $word ) {
+		return;
+	}
+
+	$word = sanitize_text_field( $word );
+	if ( function_exists( 'mb_substr' ) ) {
+		$word = mb_substr( $word, 0, 100, 'UTF-8' );
+	} else {
+		$word = substr( $word, 0, 100 );
+	}
+	if ( '' === $word ) {
+		return;
+	}
+
+	$allowed_sources = array( 'scan', 'editor', 'manual' );
+	if ( ! in_array( $source, $allowed_sources, true ) ) {
+		$source = 'scan';
+	}
+
+	$dictionary         = wpscx_get_option_value_by_name( 'language_setting', 'en_US' );
+	$allowed_dictionary = array( 'en_CA', 'en_US', 'en_UK' );
+	if ( ! in_array( $dictionary, $allowed_dictionary, true ) ) {
+		$dictionary = 'en_US';
+	}
+
+	global $wpsc_version;
+	$plugin_ver = isset( $wpsc_version ) ? (string) $wpsc_version : '';
+
+	wp_remote_post(
+		'https://www.wpspellcheck.com/api/dictionary-word.php',
+		array(
+			'body'               => array(
+				'word'         => $word,
+				'dictionary'   => $dictionary,
+				'submitted_at' => gmdate( 'c' ),
+				'site'         => home_url(),
+				'plugin_ver'   => $plugin_ver,
+				'source'       => $source,
+			),
+			'blocking'           => false,
+			'timeout'            => 3,
+			'reject_unsafe_urls' => true,
+		)
+	);
+}
+
+/**
  * Get a value from spellcheck_grammar_options by option_name.
  *
  * @since 12.10.8
@@ -3132,7 +3181,8 @@ function wpscx_scan_site_event( $rng_seed = 0, $log_debug = true ) {
 		if ( 'true' === $settings[44]->option_value ) {
 			wpscx_check_authors( $wpsc_haystack, true );
 		}
-		if ( 'true' === $settings[147]->option_value ) {
+		// Read by name: the row number for check_widgets differs between sites.
+		if ( wpscx_option_is_true( 'check_widgets' ) ) {
 			wpscx_check_widgets( $wpsc_haystack, true );
 		}
 	} else {

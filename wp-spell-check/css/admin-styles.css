@@ -955,6 +955,12 @@ td {
 .wpsc-page-grammar .wpsc-scan-buttons input.wpscScan:not(:disabled):hover {
   filter: brightness(1.05);
 }
+
+/* Scan-finish Pro upgrade blocks — match SEO EPS red */
+.wpsc-page-spell h3.sc-message.sc-eps.error,
+.wpsc-page-grammar h3.sc-message.sc-grammar-upgrade.error {
+  color: var(--wpsc-msg-error) !important;
+}
 .wpsc-page-seo .wpscScanSite:not(:disabled),
 #wpsc-empty-fields-tab .wpscScanSite:not(:disabled) {
   background: linear-gradient(180deg, #af7ac5 0%, #7d3c98 100%) !important;

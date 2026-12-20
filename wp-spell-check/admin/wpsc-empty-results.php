@@ -549,7 +549,7 @@ function wpscx_admin_empty_render() {
 					<input type="text" name="apiKey" value="<?php echo esc_attr( $openAIKeyConfigured ? trim( (string) $openAIKey ) : '' ); ?>" placeholder="<?php esc_attr_e( 'None', 'wp-spell-check' ); ?>" style="flex: 1; min-width: 300px; max-width: 500px;" />
 					<span class="wpsc-mouseover-text-emfeature-seo"><span class="wpsc-pro-feature-header">
 						This is a Pro Feature</span><span class="wpsc-pro-feature-content">To generate
-						SEO Titles and Descriptions with OpenAI, <a href="https://www.wpspellcheck.com/pricing/"
+						SEO Titles and Descriptions with OpenAI, <a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeSEO&utm_medium=seo_scan&utm_term=openai_seo_suggestions&utm_content=<?php echo esc_attr( $wpsc_version ); ?>"
 							target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span>
 					<span class="
 					<?php
@@ -595,7 +595,7 @@ function wpscx_admin_empty_render() {
 						<span>
 							<span class="wpsc-mouseover-text-emfeature"><span class="wpsc-pro-feature-header">
 									This is a Pro Feature</span><span class="wpsc-pro-feature-content">To scan all
-									parts of your website, <a href="https://www.wpspellcheck.com/pricing/"
+									parts of your website, <a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeSEO&utm_medium=seo_scan&utm_term=scan_site_parts&utm_content=<?php echo esc_attr( $wpsc_version ); ?>"
 										target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span>
 							<p class="submit 
 				<?php
@@ -662,7 +662,7 @@ function wpscx_admin_empty_render() {
 						<span>
 							<span class="wpsc-mouseover-text-emfeature-2"><span class="wpsc-pro-feature-header">
 									This is a Pro Feature</span><span class="wpsc-pro-feature-content">To scan all
-									parts of your website, <a href="https://www.wpspellcheck.com/pricing/"
+									parts of your website, <a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeSEO&utm_medium=seo_scan&utm_term=scan_authors&utm_content=<?php echo esc_attr( $wpsc_version ); ?>"
 										target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span>
 							<p class="submit 
 				<?php
@@ -697,7 +697,7 @@ function wpscx_admin_empty_render() {
 						<span>
 							<span class="wpsc-mouseover-text-emfeature-3"><span class="wpsc-pro-feature-header">
 									This is a Pro Feature</span><span class="wpsc-pro-feature-content">To scan all
-									parts of your website, <a href="https://www.wpspellcheck.com/pricing/"
+									parts of your website, <a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeSEO&utm_medium=seo_scan&utm_term=scan_titles&utm_content=<?php echo esc_attr( $wpsc_version ); ?>"
 										target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span>
 							<p class="submit 
 				<?php
@@ -794,10 +794,10 @@ function wpscx_admin_empty_render() {
 							<?php
 							if ( ! $wpscx_ent_included ) {
 								if ( $empty_words > 0 ) {
-									$upgrade_url = 'https://www.wpspellcheck.com/pricing/?utm_source=baseplugin&utm_campaign=upgradeSEO&utm_medium=seo_scan&utm_content=' . rawurlencode( $wpsc_version );
-									echo "<h3 class='sc-message error'><strong>" . esc_html( number_format_i18n( (int) $empty_words ) ) . " SEO opportunities found</strong><br />Missing SEO info could be costing you traffic.<br />Unlock the full report and AI suggestions.<br /><strong><a href='" . esc_url( $upgrade_url ) . "' target='_blank'>&#128073; Upgrade to Pro</a></strong></h3>";
+									$upgrade_url = 'https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeSEO&utm_medium=seo_scan&utm_content=' . rawurlencode( $wpsc_version );
+									echo "<h3 class='sc-message error'><strong>" . esc_html( number_format_i18n( (int) $empty_words ) ) . " SEO opportunities found</strong><br />Missing SEO info could be costing you traffic.<br />Unlock the full report and AI suggestions.<br /><strong><a href='" . esc_url( $upgrade_url ) . "' target='_blank'>&#128073; Click here to upgrade to Pro</a></strong></h3>";
 								} else {
-									// echo "<h3 class='sc-message error'><a href='https://www.wpspellcheck.com/product-tour/' target='_blank'>Upgrade</a> to scan all parts of your website.</h3>";
+									// echo "<h3 class='sc-message error'><a href='https://www.wpspellcheck.com/base-upgrade/' target='_blank'>Upgrade</a> to scan all parts of your website.</h3>";
 								}
 							}
 							?>
@@ -863,7 +863,7 @@ function wpscx_admin_empty_render() {
 							class="wpsc-mouseover-text-page"><span class="wpsc-pro-feature-header">
 								This is a Pro Feature</span><span class="wpsc-pro-feature-content">Our free version
 								scans up to 25 pages. To scan your entire website, <a
-									href="https://www.wpspellcheck.com/pricing/" target="_blank">Click Here</a> to upgrade to WP
+									href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeSEO&utm_medium=seo_scan&utm_term=page_limit&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Click Here</a> to upgrade to WP
 								Spell Check Pro.</span></span></span>
 					<?php
 				}
@@ -877,7 +877,7 @@ function wpscx_admin_empty_render() {
 							class="wpsc-mouseover-text-post"><span class="wpsc-pro-feature-header">
 								This is a Pro Feature</span><span class="wpsc-pro-feature-content">Our free version
 								scans up to 25 posts. To scan your entire website, <a
-									href="https://www.wpspellcheck.com/pricing/" target="_blank">Click Here</a> to upgrade to WP
+									href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeSEO&utm_medium=seo_scan&utm_term=post_limit&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Click Here</a> to upgrade to WP
 								Spell Check Pro..</span></span></span>
 					<?php
 				}

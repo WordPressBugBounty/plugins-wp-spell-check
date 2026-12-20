@@ -945,7 +945,7 @@ function wpscx_render_options() {
 							<?php
 							if ( ! $wpscx_ent_included && ! is_plugin_active( WPSCX_PRO_LOC ) ) {
 								?>
-								<tr><td>You're using WP Spell Check Base Version - no API key needed! <br><br>To unlock Pro features, <a target="_blank" href="https://www.wpspellcheck.com/pricing/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=spellcheck_options&utm_content=<?php echo esc_attr( $wpsc_version ); ?>">Click here</a> to upgrade</td></tr><?php } ?>
+								<tr><td>You're using WP Spell Check Base Version - no API key needed! <br><br>To unlock Pro features, <a target="_blank" href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=spellcheck_options&utm_content=<?php echo esc_attr( $wpsc_version ); ?>">Click here</a> to upgrade</td></tr><?php } ?>
 								<tr><td style="padding-top: 30px; width: 755px;"><label for="wpsc-api-key" style="display: inline-block; margin-bottom: 6px;"><?php
 								if ( $wpscx_key_valid ) {
 									esc_html_e( 'API key', 'wp-spell-check' );
@@ -1043,7 +1043,7 @@ function wpscx_render_options() {
 	<?php
 	if ( ! $wpscx_ent_included ) {
 		?>
-			<span class="wpsc-mouseover-email" style="border-radius: 29px; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;">?</span><span class="wpsc-mouseover-text-email"><span style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;"> This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To receive email reports,  <a href="https://www.wpspellcheck.com/pricing/" target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span><?php } ?></td><td><label style="display: inline-block; margin-bottom: 6px; margin-top: -2px;">Scan Frequency</label><br />Every <input size="5" name="scan_frequency" style="border: 1px solid #ddd" value="<?php echo esc_html( $scan_frequency ); ?>" 
+			<span class="wpsc-mouseover-email" style="border-radius: 29px; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;">?</span><span class="wpsc-mouseover-text-email"><span style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;"> This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To receive email reports,  <a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=spellcheck_options&utm_term=email_reports&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span><?php } ?></td><td><label style="display: inline-block; margin-bottom: 6px; margin-top: -2px;">Scan Frequency</label><br />Every <input size="5" name="scan_frequency" style="border: 1px solid #ddd" value="<?php echo esc_html( $scan_frequency ); ?>" 
 																																																																																																																																																								<?php
 																																																																																																																																																								if ( ! $wpscx_ent_included ) {
 																																																																																																																																																									echo 'disabled';}
@@ -1118,7 +1118,7 @@ function wpscx_render_options() {
 	<?php
 	if ( ! $wpscx_ent_included ) {
 		?>
-						<span class="wpsc-mouseover-export" style="border-radius: 29px; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;">?</span><span class="wpsc-mouseover-text-export"><span style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;"> This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To export plugin settings,  <a href="https://www.wpspellcheck.com/pricing/" target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span><?php } ?></td>
+						<span class="wpsc-mouseover-export" style="border-radius: 29px; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;">?</span><span class="wpsc-mouseover-text-export"><span style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;"> This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To export plugin settings,  <a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=spellcheck_options&utm_term=export_settings&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span><?php } ?></td>
 					<td><input type="submit" name="import" id="wpsc-import-button" value="Import Plugin Data" class="button button-primary"
 					<?php
 					if ( ! $wpscx_ent_included ) {
@@ -1131,10 +1131,10 @@ function wpscx_render_options() {
 	<?php
 	if ( ! $wpscx_ent_included ) {
 		?>
-						<span class="wpsc-mouseover-import" style="border-radius: 29px; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;">?</span><span class="wpsc-mouseover-text-import"><span style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;"> This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To import plugin settings,  <a href="https://www.wpspellcheck.com/pricing/" target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span><?php } ?></td>
+						<span class="wpsc-mouseover-import" style="border-radius: 29px; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;">?</span><span class="wpsc-mouseover-text-import"><span style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;"> This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To import plugin settings,  <a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=spellcheck_options&utm_term=import_settings&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span><?php } ?></td>
 				</tr>
 							<?php if ( ! $wpscx_ent_included ) { ?>
-								<tr><td style="color: red; font-weight: bold; font-size: 16px;"><a href="https://www.wpspellcheck.com/pricing/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=spellcheck_options&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Upgrade to Pro</a> to send email reports and import/export your plugin data to or from other websites.</td></tr>
+								<tr><td style="color: red; font-weight: bold; font-size: 16px;"><a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=spellcheck_options&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Upgrade to Pro</a> to send email reports and import/export your plugin data to or from other websites.</td></tr>
 								<?php } ?>
 								<tr><td colspan="2"><hr style="width: 50%;"></td></tr>
 				<tr><td colspan="3"  align="left"><input type="button" id="wpsc-uninstall-btn" class="button" value="Clean up Database and Deactivate Plugin" /><input type="hidden" name="uninstall" id="wpsc-uninstall-hidden" value="" /><span style="margin-left: 10px;">Removes all plugin data and deactivates the plugin.</span></td></tr>
@@ -1318,7 +1318,7 @@ function wpscx_render_options() {
 					<?php
 					if ( ! $wpscx_ent_included ) {
 						?>
-									<span class='wpsc-mouseover-pro-feature' style='border-radius: 29px; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;'>?<span class="wpsc-mouseover-text-pro-feature"><span style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;"> This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To highlight misspelled words, <a href="https://www.wpspellcheck.com/pricing/" target="_blank">Click Here</a> to upgrade to WP Spell Check Pro..</span></span></span><?php } ?></td></tr>
+									<span class='wpsc-mouseover-pro-feature' style='border-radius: 29px; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;'>?<span class="wpsc-mouseover-text-pro-feature"><span style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;"> This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To highlight misspelled words, <a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=spellcheck_options&utm_term=highlight_words&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Click Here</a> to upgrade to WP Spell Check Pro..</span></span></span><?php } ?></td></tr>
 								<tr colspan="2"><td><input type="submit" name="submit" value="Update" class="button button-primary" /></td></tr>
 				<?php } else { ?>
 				<tr><td><input type="checkbox" id="check-all" name="check-all" value="check-all">Select All</td></tr>
@@ -1379,10 +1379,10 @@ function wpscx_render_options() {
 					<?php
 					if ( ! $wpscx_ent_included ) {
 						?>
-					<span class='wpsc-mouseover-pro-feature' style='border-radius: 29px; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;'>?<span class="wpsc-mouseover-text-pro-feature"><span style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;"> This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To highlight misspelled words, <a href="https://www.wpspellcheck.com/pricing/" target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span></span><?php } ?></td></tr>
+					<span class='wpsc-mouseover-pro-feature' style='border-radius: 29px; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;'>?<span class="wpsc-mouseover-text-pro-feature"><span style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;"> This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To highlight misspelled words, <a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=spellcheck_options&utm_term=highlight_words&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span></span><?php } ?></td></tr>
 								<tr colspan="2"><td><input type="submit" name="submit" value="Update" class="button button-primary" /></td></tr>
 								<tr><td colspan="3"><hr style="width: 50%;"></td></tr>
-					<tr class="wpsc-upgrade-pro-row"><td colspan="3"><h3 style="color: red;"><a href="https://www.wpspellcheck.com/pricing/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=spellcheck_options&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Upgrade to Pro</a> to scan the following</h3></td></tr>
+					<tr class="wpsc-upgrade-pro-row"><td colspan="3"><h3 style="color: red;"><a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=spellcheck_options&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Upgrade to Pro</a> to scan the following</h3></td></tr>
 					<tr class="wpsc-upgrade-pro-row"><td>WordPress Menus</td><td>Page Titles</td><td>Post Titles</td></tr>
 					<tr class="wpsc-upgrade-pro-row"><td>Tags</td><td>Tag Descriptions</td><td>Tag Slugs</td></tr>
 					<tr class="wpsc-upgrade-pro-row"><td>Category Slugs</td><td>Categories</td><td>Category Descriptions</td></tr>
@@ -1495,7 +1495,7 @@ function wpscx_render_options() {
 					>Post Titles</td></tr>
 								<tr colspan="2"><td><input type="submit" name="submit" value="Update" class="button button-primary" /></td></tr>
 								<tr><td colspan="3"><hr style="width: 50%;"></td></tr>
-					<tr class="wpsc-upgrade-pro-row"><td colspan="3"><h3 style="color: red;"><a href="https://www.wpspellcheck.com/pricing/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=seo_options&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Upgrade to Pro</a> to scan the following</h3></td></tr>
+					<tr class="wpsc-upgrade-pro-row"><td colspan="3"><h3 style="color: red;"><a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=seo_options&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Upgrade to Pro</a> to scan the following</h3></td></tr>
 					<tr class="wpsc-upgrade-pro-row"><td>WordPress Menus</td><td>Tag Descriptions</td><td>Category Descriptions</td></tr>
 					<tr class="wpsc-upgrade-pro-row"><td>Page SEO</td><td>Post SEO</td><td>Media Files SEO</td></tr>
 					<tr class="wpsc-upgrade-pro-row"><td>Media Files</td><td colspan="2">WooCommerce Products</td></tr>
@@ -1529,7 +1529,7 @@ function wpscx_render_options() {
 							<?php
 							if ( ! $wpscx_ent_included ) {
 								?>
-								<tr class="wpsc-upgrade-pro-row"><td colspan="3"><h3 style="color: red;"><a href="https://www.wpspellcheck.com/pricing/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=spellcheck_options&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Upgrade to Pro</a> to scan your entire site</h3></td></tr><?php } ?>
+								<tr class="wpsc-upgrade-pro-row"><td colspan="3"><h3 style="color: red;"><a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradeoptions&utm_medium=spellcheck_options&utm_content=<?php echo esc_attr( $wpsc_version ); ?>" target="_blank">Upgrade to Pro</a> to scan your entire site</h3></td></tr><?php } ?>
 				<tr colspan="2"><td><input type="submit" name="submit" value="Update" class="button button-primary" /></td></tr>
 			</table>
 		</div>

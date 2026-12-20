@@ -666,7 +666,7 @@ function wpgcx_ajax_editor_add_dictionary() {
 	}
 
 	$utils    = new Wpscx_Results_Utils();
-	$messages = $utils->add_to_dictionary( array( (string) $id ) );
+	$messages = $utils->add_to_dictionary( array( (string) $id ), 'editor' );
 
 	wp_send_json_success(
 		array(

@@ -258,17 +258,17 @@ class Wpscx_Table extends WP_List_Table {
 				);
 			} elseif ( 'SEO Page Description' === $item['page_type'] || 'SEO Page Title' === $item['page_type'] || 'SEO Post Description' === $item['page_type'] || 'SEO Post Title' === $item['page_type'] || 'SEO Page Title & Description' === $item['page_type'] || 'SEO Post Title & Description' === $item['page_type'] ) {
 				$actions = array(
-					'Edit'   => sprintf( '<a href="#" class="wpsc-edit-seo-button" page_type="' . $item['page_type'] . '" id="wpsc-word-' . $item['word'] . '">Edit</a>' ),
+					'Edit'   => sprintf( '<a href="#" class="wpsc-edit-seo-button" page_type="' . $item['page_type'] . '" id="wpsc-word-%s">Edit</a>', esc_attr( $item['word'] ) ),
 					'Ignore' => wpscx_empty_ignore_checkbox_html( $item ),
 				);
 			} elseif ( 'Media Empty Fields' === $item['page_type'] ) {
 				$actions = array(
-					'Edit'   => sprintf( '<a href="#" class="wpsc-edit-group-button" page_type="' . $item['page_type'] . '" id="wpsc-word-' . $item['word'] . '">Edit</a>' ),
+					'Edit'   => sprintf( '<a href="#" class="wpsc-edit-group-button" page_type="' . $item['page_type'] . '" id="wpsc-word-%s">Edit</a>', esc_attr( $item['word'] ) ),
 					'Ignore' => wpscx_empty_ignore_checkbox_html( $item ),
 				);
 			} else {
 				$actions = array(
-					'Edit'   => sprintf( '<a href="#" class="wpsc-edit-button" page_type="' . $item['page_type'] . '" id="wpsc-word-' . $item['word'] . '">Edit</a>' ),
+					'Edit'   => sprintf( '<a href="#" class="wpsc-edit-button" page_type="' . $item['page_type'] . '" id="wpsc-word-%s">Edit</a>', esc_attr( $item['word'] ) ),
 					'Ignore' => wpscx_empty_ignore_checkbox_html( $item ),
 				);
 			}
@@ -282,14 +282,14 @@ class Wpscx_Table extends WP_List_Table {
 				'Ignore'             => sprintf( '<input type="checkbox" class="wpsc-ignore-checkbox" name="ignore-word[]" value="' . $item['id'] . '" /> Ignore' ),
 				'Add to Dictionary'  => sprintf( '<input type="checkbox" class="wpsc-add-checkbox" name="add-word[]" value="' . $item['id'] . '" /> Add to Dictionary' ),
 				'Suggested Spelling' => sprintf( '<br><a href="#" class="wpsc-suggest-button" suggestions="' . $suggestions[0] . '-' . $suggestions[1] . '-' . $suggestions[2] . '-' . $suggestions[3] . '">Suggested Spelling</a>' ),
-				'Edit'               => sprintf( '<a href="#" class="wpsc-edit-button" page_type="' . $item['page_type'] . '" id="wpsc-word-' . str_replace( '%', '%%', $item['word'] ) . '">Edit</a>' ),
+				'Edit'               => sprintf( '<a href="#" class="wpsc-edit-button" page_type="' . $item['page_type'] . '" id="wpsc-word-%s">Edit</a>', esc_attr( $item['word'] ) ),
 			);
 		} else {
 			$actions = array(
 				'Ignore'             => sprintf( '<input type="checkbox" class="wpsc-ignore-checkbox" name="ignore-word[]" value="' . $item['id'] . '" /> Ignore' ),
 				'Add to Dictionary'  => sprintf( '<input type="checkbox" class="wpsc-add-checkbox" name="add-word[]" value="' . $item['id'] . '" /> Add to Dictionary' ),
 				'Suggested Spelling' => sprintf( '<br><span style="color: grey;">Suggested Spelling</span>' ),
-				'Edit'               => sprintf( '<a href="#" class="wpsc-edit-button" page_type="' . $item['page_type'] . '" id="wpsc-word-' . str_replace( '%', '%%', $item['word'] ) . '">Edit</a>' ),
+				'Edit'               => sprintf( '<a href="#" class="wpsc-edit-button" page_type="' . $item['page_type'] . '" id="wpsc-word-%s">Edit</a>', esc_attr( $item['word'] ) ),
 			);
 		}
 
@@ -800,7 +800,8 @@ function wpscx_admin_render() {
 	$check_media_seo_empty   = $settings[55]->option_value;
 	$check_media_empty       = $settings[56]->option_value;
 	$check_ecommerce_empty   = $settings[57]->option_value;
-	$check_widgets           = ( isset( $settings[147] ) && is_object( $settings[147] ) ) ? $settings[147]->option_value : 'false';
+	// Read by name: the row number for check_widgets differs between sites (it was reading wpsc_admin_theme).
+	$check_widgets           = wpscx_get_option_value_by_name( 'check_widgets', 'false' );
 	$php_error               = ( isset( $settings[149] ) && is_object( $settings[149] ) ) ? $settings[149]->option_value : 'false';
 
 	$postmeta_table    = $wpdb->prefix . 'postmeta';
@@ -1105,7 +1106,7 @@ function wpscx_admin_render() {
 							<span class="wpsc-mouseover-text-scfeature"><span
 									style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;">
 									This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To scan all
-									parts of your website, <a href="https://www.wpspellcheck.com/pricing/"
+									parts of your website, <a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradespellch&utm_medium=spellcheck_scan&utm_term=scan_pages_posts&utm_content=<?php echo esc_attr( $wpsc_version ); ?>"
 										target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span>
 							<p class="submit 
 								<?php
@@ -1171,7 +1172,7 @@ function wpscx_admin_render() {
 							<span class="wpsc-mouseover-text-scfeature-2"><span
 									style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;">
 									This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To scan all
-									parts of your website, <a href="https://www.wpspellcheck.com/pricing/"
+									parts of your website, <a href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradespellch&utm_medium=spellcheck_scan&utm_term=scan_authors_forms&utm_content=<?php echo esc_attr( $wpsc_version ); ?>"
 										target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span>
 							<p class="submit 
 				<?php
@@ -1331,10 +1332,10 @@ function wpscx_admin_render() {
 						<?php
 						if ( ! $wpscx_ent_included ) {
 							if ( $word_count > 0 && $pro_words > 0 ) {
-								$upgrade_url = 'https://www.wpspellcheck.com/pricing/?utm_source=baseplugin&utm_campaign=upgradespellch&utm_medium=spellcheck_scan&utm_content=' . rawurlencode( $wpsc_version );
-								echo "<h3 class='sc-message sc-eps' style='color: rgb(225, 0, 0);'><strong>" . esc_html( number_format_i18n( (int) $pro_words ) ) . " spelling errors found across your website</strong><br />Upgrade to scan and fix your entire site.<br /><strong><a href='" . esc_url( $upgrade_url ) . "' target='_blank'>Click Here to Fix all errors now</a></strong></h3>";
+								$upgrade_url = 'https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradespellch&utm_medium=spellcheck_scan&utm_content=' . rawurlencode( $wpsc_version );
+								echo "<h3 class='sc-message sc-eps error'><strong>" . esc_html( number_format_i18n( (int) $pro_words ) ) . " spelling errors found across your website</strong><br />Upgrade to fix your entire site.<br /><strong><a href='" . esc_url( $upgrade_url ) . "' target='_blank'>&#128073; Click here to upgrade to Pro</a></strong></h3>";
 							} else {
-								echo "<h3 class='sc-message sc-eps' style='color: rgb(225, 0, 0);'></h3>";
+								echo "<h3 class='sc-message sc-eps error'></h3>";
 							}
 						}
 						?>
@@ -1443,7 +1444,7 @@ function wpscx_admin_render() {
 								style="display: block;text-align: center;font-size: 14px;padding: 10px 0 10px 0;background-color: #2271b1;color: white;margin-bottom: 8px;">
 								This is a Pro Feature</span><span style="padding: 0 10px; display: block;">To view the
 								changelog, <a
-									href="https://www.wpspellcheck.com/pricing/?utm_source=baseplugin&utm_campaign=upgradespellch&utm_medium=changelog&utm_content=<?php echo esc_attr( $wpsc_version ); ?>"
+									href="https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradespellch&utm_medium=changelog&utm_content=<?php echo esc_attr( $wpsc_version ); ?>"
 									target="_blank">Click Here</a> to upgrade to WP Spell Check Pro.</span></span></h3>
 					<?php
 				}
@@ -1478,7 +1479,7 @@ function wpscx_admin_render() {
 						/>Apply this change to the entire website
 							<?php
 							if ( ! $wpscx_ent_included ) {
-								echo "<span class='wpsc-mouseover-pro-feature-3' style='border-radius: 29px; color: #008200!important; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;'>?<span class='wpsc-mouseover-text-pro-feature-3'>This is a pro version feature. <a href='https://www.wpspellcheck.com/pricing/' target='_blank'>Click Here</a> to upgrade</span></span></span>";
+								echo "<span class='wpsc-mouseover-pro-feature-3' style='border-radius: 29px; color: #008200!important; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;'>?<span class='wpsc-mouseover-text-pro-feature-3'>This is a pro version feature. <a href='https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradespellch&utm_medium=spellcheck_scan&utm_term=fix_sitewide_edit&utm_content=" . esc_attr( $wpsc_version ) . "' target='_blank'>Click Here</a> to upgrade</span></span></span>";
 							}
 							?>
 						</span>
@@ -1525,7 +1526,7 @@ function wpscx_admin_render() {
 									/>Apply this change to the entire website
 								<?php
 								if ( ! $wpscx_ent_included ) {
-									echo "<span class='wpsc-mouseover-pro-feature-2' style='border-radius: 29px; color: #008200!important; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;'>?<span class='wpsc-mouseover-text-pro-feature-2'>This is a pro version feature.  <a href='https://www.wpspellcheck.com/pricing/' target='_blank'>Click Here</a> to upgrade</span></span></span>";
+									echo "<span class='wpsc-mouseover-pro-feature-2' style='border-radius: 29px; color: #008200!important; border: 1px solid green; display: inline-block; margin-left: 10px; padding: 4px 10px; cursor: help;'>?<span class='wpsc-mouseover-text-pro-feature-2'>This is a pro version feature.  <a href='https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradespellch&utm_medium=spellcheck_scan&utm_term=fix_sitewide_suggestion&utm_content=" . esc_attr( $wpsc_version ) . "' target='_blank'>Click Here</a> to upgrade</span></span></span>";
 								}
 								?>
 							</div>

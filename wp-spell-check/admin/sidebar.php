@@ -11,7 +11,7 @@ if ( ! function_exists( 'is_plugin_active' ) ) {
 if ( ! is_plugin_active( 'wp-spell-check-pro/wpspellcheckpro.php' ) ) :
 	global $wpsc_version;
 	$ver         = is_string( $wpsc_version ) ? $wpsc_version : '';
-	$upgrade_url = 'https://www.wpspellcheck.com/pricing/?utm_source=baseplugin&utm_campaign=upgrade_sidebar&utm_medium=spell_check&utm_content=' . rawurlencode( $ver );
+	$upgrade_url = 'https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgrade_sidebar&utm_medium=spell_check&utm_content=' . rawurlencode( $ver );
 	?>
 <div class="wpsc-sidebar-upgrade-box">
 	<h2><?php esc_html_e( 'Unlock WP Spell Check Pro', 'wp-spell-check' ); ?></h2>

@@ -59,6 +59,23 @@
 		);
 	}
 
+	function wpgcx_grammar_upgrade_message_html() {
+		var version =
+			typeof wpgcGrammarResults !== "undefined" && wpgcGrammarResults.version
+				? wpgcGrammarResults.version
+				: "";
+		var upgradeUrl =
+			"https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradegram&utm_medium=grammar_scan&utm_content=" +
+			encodeURIComponent( version );
+		return (
+			"<strong>More grammar and styling errors may exist on your site.</strong><br />" +
+			"Upgrade to fix your entire site.<br />" +
+			"<strong><a href='" +
+			upgradeUrl +
+			"' target='_blank'>&#128073; Click here to upgrade to Pro</a></strong>"
+		);
+	}
+
 	// Scan progress check function
 	function wpgcx_recheck_scan_temp() {
 		// wpgcx_gram_ajax_object is initialized at the top of the file
@@ -158,6 +175,11 @@
 						);
 					}
 					$( ".sc-time" ).html( "Last scan took " + response.scanTime );
+					if (Number( response.totalErrors ) > 0) {
+						$( ".sc-grammar-upgrade" ).html( wpgcx_grammar_upgrade_message_html() );
+					} else {
+						$( ".sc-grammar-upgrade" ).html( "" );
+					}
 					$( ".next-page" ).click(
 						function (e) {
 							e.preventDefault();
@@ -199,6 +221,7 @@
 				return;
 			}
 			scan_in_progress = true;
+			$( ".sc-grammar-upgrade" ).html( "" );
 
 			// wpgcx_gram_ajax_object is initialized at the top of the file, but update nonces if needed
 			if (

@@ -337,6 +337,7 @@ function wpgcx_render_results() {
 			'wpgc_finish_scan_nonce'             => wp_create_nonce( 'wpgc_finish_scan' ),
 			'wpsc_display_results_grammar_nonce' => wp_create_nonce( 'wpsc_display_results_grammar' ),
 			'wpsc_get_stats_grammar_nonce'       => wp_create_nonce( 'wpsc_get_stats_grammar' ),
+			'version'                            => $wpsc_version,
 		)
 	);
 
@@ -531,11 +532,13 @@ function wpgcx_render_results() {
 						<?php echo "<h3 class='sc-message sc-time' style='color: rgb(0, 115, 0);'>Last scan took " . esc_html( wpscx_get_grammar_option_value_by_name( 'last_scan_time' ) ) . '</h3><br>'; ?>
 						<?php
 						if ( ! $wpscx_ent_included ) {
-							if ( (int) wpscx_get_grammar_option_value_by_name( 'last_scan_errors' ) > 0 && ! $wpscx_ent_included ) {
-								echo "<h3 class='sc-message' style='color: rgb(225, 0, 0);'><strong>Pro Version: </strong>Grammar and styling errors were found on other parts of your website. <a href='https://www.wpspellcheck.com/product-tour/?utm_source=baseplugin&utm_campaign=upgradegram&utm_medium=grammar_scan&utm_content=" . esc_attr( $wpsc_version ) . "' target='_blank'>Click here</a> to upgrade to find and fix them all.</h3>";
-							} else {
-								// echo "<h3 class='sc-message' style='color: rgb(225, 0, 0);'><a href='https://www.wpspellcheck.com/product-tour/' target='_blank'>Upgrade</a> to scan all parts of your website.</h3>";
+							$wpsc_grammar_upgrade_inner = '';
+							if ( (int) wpscx_get_grammar_option_value_by_name( 'last_scan_errors' ) > 0 ) {
+								$wpsc_grammar_upgrade_url = 'https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=upgradegram&utm_medium=grammar_scan&utm_content=' . rawurlencode( $wpsc_version );
+								$wpsc_grammar_upgrade_inner = '<strong>More grammar and styling errors may exist on your site.</strong><br />Upgrade to fix your entire site.<br /><strong><a href="' . esc_url( $wpsc_grammar_upgrade_url ) . '" target="_blank">&#128073; Click here to upgrade to Pro</a></strong>';
 							}
+							// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static markup; link href uses esc_url().
+							echo "<h3 class='sc-message sc-grammar-upgrade error'>" . $wpsc_grammar_upgrade_inner . '</h3>';
 						}
 						?>
 					</div>

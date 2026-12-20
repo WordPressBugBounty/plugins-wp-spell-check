@@ -36,13 +36,11 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 		}
 
 		if ( null === $wpsc_haystack ) {
-			$loc = plugins_url( '/dict/' . $wpsc_settings[11]->option_value . '.pws', __FILE__ );
+			global $wpscx_ent_included;
 
-			$contents = wp_remote_retrieve_body( wp_remote_get( $loc ) );
-
-			$contents  = str_replace( "\r\n", "\n", $contents );
-			$dict_file = explode( "\n", $contents );
-
+			$pws_load      = wpscx_load_pws_dictionary_contents( $wpsc_settings[11]->option_value, ! empty( $wpscx_ent_included ) );
+			$contents      = str_replace( array( "\r\n", "\r" ), "\n", $pws_load['contents'] );
+			$dict_file     = explode( "\n", $contents );
 			$wpsc_haystack = wpscx_dictionary_init( $dict_file );
 		}
 
@@ -53,9 +51,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 		$error_count             = 0;
 				$pro_error_count = 0;
 
-		if ( 'true' === $wpsc_settings[136]->option_value ) {
-			$post_status = " AND (post_status='publish' OR post_status='draft')"; } else {
-			$post_status = " AND post_status='publish'"; }
+		$post_status = wpscx_scan_post_status_where( 'page' );
 
 			$page_list = SplFixedArray::fromArray( $wpdb->get_results( "SELECT post_content, post_title, post_name, post_excerpt, ID FROM $page_table WHERE post_type='page'$post_status" ) );
 			++$sql_count;
@@ -234,13 +230,12 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 		$wpscx_ignore_list = $wpdb->get_results( 'SELECT * FROM ' . esc_sql( $table_name ) . ' WHERE ignore_word=true;' );
 
 		if ( null === $wpsc_haystack ) {
-					$loc      = plugins_url( '/dict/' . $wpsc_settings[11]->option_value . '.pws', __FILE__ );
-					$contents = wp_remote_retrieve_body( wp_remote_get( $loc ) );
+			global $wpscx_ent_included;
 
-					$contents  = str_replace( "\r\n", "\n", $contents );
-					$dict_file = explode( "\n", $contents );
-
-					$wpsc_haystack = wpscx_dictionary_init( $dict_file );
+			$pws_load      = wpscx_load_pws_dictionary_contents( $wpsc_settings[11]->option_value, ! empty( $wpscx_ent_included ) );
+			$contents      = str_replace( array( "\r\n", "\r" ), "\n", $pws_load['contents'] );
+			$dict_file     = explode( "\n", $contents );
+			$wpsc_haystack = wpscx_dictionary_init( $dict_file );
 		}
 
 		$divi_check = wp_get_theme();
@@ -264,9 +259,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 			$post_type_list  = trim( $post_type_list, ' OR ' );
 			$post_type_list .= ')';
 
-		if ( 'true' === $wpsc_settings[137]->option_value ) {
-			$post_status = " AND (post_status='publish' OR post_status='draft')"; } else {
-			$post_status = " AND post_status='publish'"; }
+		$post_status = wpscx_scan_post_status_where( 'post' );
 
 			$page_list = SplFixedArray::fromArray( $wpdb->get_results( "SELECT post_content, post_title, post_name, post_excerpt, ID FROM $page_table WHERE $post_type_list$post_status" ) );
 			++$sql_count;
@@ -851,9 +844,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 		$ignore_posts = $wpdb->get_results( 'SELECT keyword FROM ' . $ignore_table . ' WHERE type="page";' );
 		++$sql_count;
 
-		if ( 'true' === $wpsc_settings[136]->option_value ) {
-			$post_status = array( 'publish', 'draft' ); } else {
-			$post_status = array( 'publish' ); }
+		$post_status = wpscx_option_is_true( 'scan_page_drafts' ) ? array( 'publish', 'draft' ) : array( 'publish' );
 
 			$posts_list = SplFixedArray::fromArray(
 				get_posts(
@@ -983,7 +974,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 		$ignore_posts = $wpdb->get_results( 'SELECT keyword FROM ' . $ignore_table . ' WHERE type="page";' );
 		++$sql_count;
 
-		if ( 'true' === $wpsc_settings[136]->option_value ) {
+		if ( wpscx_option_is_true( 'scan_page_drafts' ) ) {
 			$post_status = array( 'publish', 'draft' );
 		} else {
 			$post_status = array( 'publish' );
@@ -1473,9 +1464,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 		$word_count  = 0;
 		$error_count = 0;
 
-		if ( 'true' === $wpsc_settings[136]->option_value ) {
-			$post_status = " AND (post_status='publish' OR post_status='draft')"; } else {
-			$post_status = " AND post_status='publish'"; }
+		$post_status = wpscx_scan_post_status_where( 'page' );
 
 			$page_list = SplFixedArray::fromArray( $wpdb->get_results( "SELECT post_content, post_title, post_name, ID FROM $page_table WHERE post_type='page'$post_status" ) );
 			++$sql_count;
@@ -1757,9 +1746,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 			$post_type_list  = trim( $post_type_list, ' OR ' );
 			$post_type_list .= ')';
 
-		if ( 'true' === $wpsc_settings[137]->option_value ) {
-			$post_status = " AND (post_status='publish' OR post_status='draft')"; } else {
-			$post_status = " AND post_status='publish'"; }
+		$post_status = wpscx_scan_post_status_where( 'post' );
 
 			$page_list = SplFixedArray::fromArray( $wpdb->get_results( "SELECT post_content, post_title, post_name, ID, post_type FROM $page_table WHERE $post_type_list$post_status" ) );
 			++$sql_count;
@@ -2417,13 +2404,8 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 		global $wpsc_settings;
 		$error_list = new SplFixedArray( 1 );
 
-		if ( 'true' === $wpsc_settings[136]->option_value ) {
-			$page_status = true; } else {
-			$page_status = false; }
-
-			if ( 'true' === $wpsc_settings[137]->option_value ) {
-				$post_status = true; } else {
-						$post_status = false; }
+		$page_status = wpscx_option_is_true( 'scan_page_drafts' );
+			$post_status = wpscx_option_is_true( 'scan_post_drafts' );
 
 				$ain_active   = is_plugin_active( 'all-in-one-seo-pack/all_in_one_seo_pack.php' );
 				$yoast_active = is_plugin_active( 'wordpress-seo/wp-seo.php' );
@@ -2673,13 +2655,8 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 		global $wpsc_settings;
 		$error_list = new SplFixedArray( 1 );
 
-		if ( 'true' === $wpsc_settings[136]->option_value ) {
-			$page_status = true; } else {
-			$page_status = false; }
-
-			if ( 'true' === $wpsc_settings[137]->option_value ) {
-				$post_status = true; } else {
-						$post_status = false; }
+		$page_status = wpscx_option_is_true( 'scan_page_drafts' );
+			$post_status = wpscx_option_is_true( 'scan_post_drafts' );
 
 				$ain_active   = is_plugin_active( 'all-in-one-seo-pack/all_in_one_seo_pack.php' );
 				$yoast_active = is_plugin_active( 'wordpress-seo/wp-seo.php' );
@@ -4371,10 +4348,10 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 		$error_count = 0;
 		$last_count  = 0;
 
-		$error_count += $this->check_posts( true ) - 1;
+		$error_count += $this->check_posts( true, $wpsc_haystack ) - 1;
 		$last_count   = $error_count;
 
-		$error_count += $this->check_pages( true ) - 1;
+		$error_count += $this->check_pages( true, $wpsc_haystack ) - 1;
 		$last_count   = $error_count;
 
 			$error_count += $this->check_widgets_free( true, $wpsc_haystack ) - 1;
