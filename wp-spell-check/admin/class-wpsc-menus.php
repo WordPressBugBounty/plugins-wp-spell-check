@@ -64,6 +64,10 @@ class Wpscx_Menu {
 			global $wpscx_ent_included;
 			global $wpsc_version;
 
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
 		if ( ! $wpscx_ent_included ) {
 				global $submenu;
 				$permalink                          = 'https://www.wpspellcheck.com/base-upgrade/?utm_source=baseplugin&utm_campaign=leftsidebar&utm_medium=admin_bar&utm_content=' . $wpsc_version;

@@ -94,7 +94,7 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 
 				$ignore_flag = 'false';
 				foreach ( $ignore_pages as $ignore_check ) {
-					if ( strtoupper( trim( $page_list[ $x ]->post_title ) ) === strtoupper( trim( $ignore_check->keyword ) ) ) {
+					if ( wpscx_normalize_ignore_title( $page_list[ $x ]->post_title ) === wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
 						$ignore_flag = 'true';
 					}
 				}
@@ -228,7 +228,7 @@ class Wpscx_Grammar_Scanner extends wpscx_scanner {
 
 					$ignore_flag = 'false';
 				foreach ( $ignore_pages as $ignore_check ) {
-					if ( strtoupper( trim( $posts_list[ $x ]->post_title ) ) === strtoupper( trim( $ignore_check->keyword ) ) ) {
+					if ( wpscx_normalize_ignore_title( $posts_list[ $x ]->post_title ) === wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
 						$ignore_flag = 'true';
 					}
 				}

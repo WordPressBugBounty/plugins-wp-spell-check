@@ -18,6 +18,10 @@ class Wpscx_Wordpress_Interface {
 		}
 		$menu = new Wpscx_Menu();
 
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
 		add_action( 'admin_menu', array( $menu, 'add_menu' ) );
 		add_action( 'admin_menu', array( $menu, 'add_tools_scan_menu' ) );
 		add_action( 'admin_menu', array( $menu, 'add_settings_menu' ) );
@@ -32,7 +36,7 @@ class Wpscx_Wordpress_Interface {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Conditional check only, not processing form data
 		// Use empty() instead of isset(): the options form always submits the hidden uninstall field with value="",
 		// so isset() incorrectly blocked the toolbar menu on every Update click.
-		if ( empty( $_POST['uninstall'] ) && current_user_can( 'manage_options' ) ) {
+		if ( empty( $_POST['uninstall'] ) ) {
 			add_action( 'admin_bar_menu', array( $menu, 'add_toolbar_menu' ), 999 );
 		}
 	}
@@ -126,6 +130,7 @@ class Wpscx_Wordpress_Interface {
 		add_action( 'wp_ajax_wpscx_get_stats_code', array( $ajax, 'wpscx_get_stats_code' ) );
 
 		add_action( 'wp_ajax_wpscx_ajax_fetch_custom_list', array( $ajax, 'wpscx_ajax_fetch_wpsc_list_callback' ) );
+		add_action( 'wp_ajax_wpscx_ignore_this_page', array( $ajax, 'wpscx_ignore_this_page' ) );
 
 				add_action( 'wp_ajax_wpscx_openAI_ajax', array( $ajax, 'wpscx_openAI_ajax' ) );
 	}

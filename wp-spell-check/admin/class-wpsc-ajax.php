@@ -335,7 +335,7 @@ class Wpscx_Ajax {
 			'totalMedia'     => $total_media,
 		);
 
-		die( print json_encode( $stats ) );
+		wp_send_json( $stats );
 	}
 
 	function wpscx_get_stats_empty() {
@@ -786,6 +786,15 @@ class Wpscx_Ajax {
 		global $wpscx_ent_included;
 		$options_table = $wpdb->prefix . 'spellcheck_options';
 
+		if ( ! empty( $wpscx_ent_included ) && function_exists( 'wpscx_scan_pro_helpers_ready' ) && ! wpscx_scan_pro_helpers_ready() ) {
+			status_header( 500 );
+			nocache_headers();
+			header( 'Content-Type: text/plain; charset=utf-8' );
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Plain-text admin AJAX diagnostic for DevTools.
+			echo 'WPSC scan: Pro needs base plugin 12.12.1+ (missing ignore-title helpers). Update WP Spell Check base, then retry.';
+			die();
+		}
+
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: constructed from $wpdb->prefix + hardcoded string 'spellcheck_options'. Query contains no user input.
 		$settings = $wpdb->get_results( 'SELECT option_value FROM ' . $options_table );
 
@@ -1039,6 +1048,32 @@ class Wpscx_Ajax {
 
 		$wpscx_list_table = new Wpscx_Table();
 		$wpscx_list_table->ajax_response();
+	}
+
+	/**
+	 * Add the shown page/post title to the Options ignore list.
+	 *
+	 * @since 12.12
+	 */
+	function wpscx_ignore_this_page() {
+		$this->check_permissions();
+		check_ajax_referer( 'wpsc_ignore_this_page', 'nonce' );
+		require_once WPSC_FRAMEWORK;
+
+		$page_name = isset( $_POST['page_name'] ) ? sanitize_text_field( wp_unslash( $_POST['page_name'] ) ) : '';
+		if ( '' === $page_name ) {
+			wp_send_json_error();
+		}
+
+		if ( ! wpscx_add_page_title_to_ignore_list( $page_name ) ) {
+			wp_send_json_error();
+		}
+
+		if ( ! wpscx_delete_results_for_page_title( $page_name ) ) {
+			wp_send_json_error();
+		}
+
+		wp_send_json_success();
 	}
 
 	function wpscx_openAI_ajax() {

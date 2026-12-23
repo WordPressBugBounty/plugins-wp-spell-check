@@ -68,7 +68,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 
 				$ignore_flag = 'false';
 				foreach ( $ignore_pages as $ignore_check ) {
-					if ( strtoupper( trim( $page_list[ $x ]->post_title ) ) === strtoupper( trim( $ignore_check->keyword ) ) ) {
+					if ( wpscx_normalize_ignore_title( $page_list[ $x ]->post_title ) === wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
 						$ignore_flag = 'true';
 					}
 				}
@@ -291,7 +291,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 				$start_timer = round( microtime( true ), 5 );
 				$ignore_flag = 'false';
 				foreach ( $ignore_pages as $ignore_check ) {
-					if ( strtoupper( trim( $page_list[ $x ]->post_title ) ) === strtoupper( trim( $ignore_check->keyword ) ) ) {
+					if ( wpscx_normalize_ignore_title( $page_list[ $x ]->post_title ) === wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
 						$ignore_flag = 'true';
 					}
 				}
@@ -865,7 +865,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 		for ( $x = 0; $x < $posts_list->getSize(); $x++ ) {
 			$ignore_flag = 'false';
 			foreach ( $ignore_posts as $ignore_check ) {
-				if ( strtoupper( trim( $posts_list[ $x ]->post_title ) ) == strtoupper( trim( $ignore_check->keyword ) ) ) {
+				if ( wpscx_normalize_ignore_title( $posts_list[ $x ]->post_title ) == wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
 					$ignore_flag = 'true';
 				}
 			}
@@ -1005,7 +1005,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 		for ( $x = 0; $x < $posts_list->getSize(); $x++ ) {
 			$ignore_flag = 'false';
 			foreach ( $ignore_posts as $ignore_check ) {
-				if ( strtoupper( trim( $posts_list[ $x ]->post_title ) ) == strtoupper( trim( $ignore_check->keyword ) ) ) {
+				if ( wpscx_normalize_ignore_title( $posts_list[ $x ]->post_title ) == wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
 					$ignore_flag = 'true';
 				}
 			}
@@ -1489,7 +1489,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 			for ( $x = 0; $x < $page_list->getSize(); $x++ ) {
 				$ignore_flag = 'false';
 				foreach ( $ignore_pages as $ignore_check ) {
-					if ( strtoupper( trim( $page_list[ $x ]->post_title ) ) === strtoupper( trim( $ignore_check->keyword ) ) ) {
+					if ( wpscx_normalize_ignore_title( $page_list[ $x ]->post_title ) === wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
 						$ignore_flag = 'true';
 					}
 				}
@@ -1781,7 +1781,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 				$start_timer = round( microtime( true ), 5 );
 				$ignore_flag = 'false';
 				foreach ( $ignore_pages as $ignore_check ) {
-					if ( strtoupper( trim( $page_list[ $x ]->post_title ) ) == strtoupper( trim( $ignore_check->keyword ) ) ) {
+					if ( wpscx_normalize_ignore_title( $page_list[ $x ]->post_title ) == wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
 						$ignore_flag = 'true';
 					}
 				}
@@ -3336,7 +3336,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 			array_shift( $posts_list );
 			$ignore_flag = 'false';
 			foreach ( $ignore_posts as $ignore_check ) {
-				if ( strtoupper( trim( $post->post_title ) ) === strtoupper( trim( $ignore_check->keyword ) ) ) {
+				if ( wpscx_normalize_ignore_title( $post->post_title ) === wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
 					$ignore_flag = 'true';
 				}
 			}
@@ -3529,7 +3529,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 			array_shift( $variations_list );
 			$ignore_flag = 'false';
 			foreach ( $ignore_posts as $ignore_check ) {
-				if ( strtoupper( trim( $post->post_title ) ) === strtoupper( trim( $ignore_check->keyword ) ) ) {
+				if ( wpscx_normalize_ignore_title( $post->post_title ) === wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
 					$ignore_flag = 'true';
 				}
 			}
@@ -3983,7 +3983,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 			foreach ( $notes_list as $note_row ) {
 				$ignore_flag = 'false';
 				foreach ( $ignore_posts as $ignore_check ) {
-					if ( strtoupper( trim( $note_row->post_title ) ) === strtoupper( trim( $ignore_check->keyword ) ) ) {
+					if ( wpscx_normalize_ignore_title( $note_row->post_title ) === wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
 						$ignore_flag = 'true';
 					}
 				}
@@ -4032,7 +4032,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 		foreach ( $coupon_list as $post ) {
 			$ignore_flag = 'false';
 			foreach ( $ignore_posts as $ignore_check ) {
-				if ( strtoupper( trim( $post->post_title ) ) === strtoupper( trim( $ignore_check->keyword ) ) ) {
+				if ( wpscx_normalize_ignore_title( $post->post_title ) === wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
 					$ignore_flag = 'true';
 				}
 			}
@@ -4164,7 +4164,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 			array_shift( $posts_list );
 			$ignore_flag = 'false';
 			foreach ( $ignore_posts as $ignore_check ) {
-				if ( strtoupper( trim( $post->post_title ) ) === strtoupper( trim( $ignore_check->keyword ) ) ) {
+				if ( wpscx_normalize_ignore_title( $post->post_title ) === wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
 					$ignore_flag = 'true';
 				}
 			}
@@ -4290,7 +4290,7 @@ class Wpscx_Spellcheck_Scanner extends wpscx_scanner {
 			array_shift( $posts_list );
 			$ignore_flag = 'false';
 			foreach ( $ignore_posts as $ignore_check ) {
-				if ( strtoupper( trim( $post->post_title ) ) === strtoupper( trim( $ignore_check->keyword ) ) ) {
+				if ( wpscx_normalize_ignore_title( $post->post_title ) === wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
 					$ignore_flag = 'true';
 				}
 			}

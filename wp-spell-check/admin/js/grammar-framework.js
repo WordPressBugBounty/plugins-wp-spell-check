@@ -478,6 +478,141 @@
 			);
 	}
 
+	var wpgc_spelling_suggestion_cache = {};
+
+	function wpgc_decode_editor_text( value ) {
+		if (value == null) {
+			return value;
+		}
+		value = String( value );
+		value = value.replace( "&eacute;", "é" );
+		value = value.replace( "&egrave;", "è" );
+		value = value.replace( "&ugrave;", "ù" );
+		value = value.replace( "&acirc;", "â" );
+		value = value.replace( "&ecirc;", "ê" );
+		value = value.replace( "&icirc;", "î" );
+		value = value.replace( "&ocirc;", "ô" );
+		value = value.replace( "&ucirc;", "û" );
+		value = value.replace( "&ccedil;", "ç" );
+		value = value.replace( "&euml;", "ë" );
+		value = value.replace( "&iuml;", "ï" );
+		value = value.replace( "&uuml;", "ü" );
+		return value;
+	}
+
+	function wpgc_append_suggestion_items( suggestion_text ) {
+		if (suggestion_text == null || suggestion_text === "") {
+			return;
+		}
+		if (suggestion_text.includes( "," )) {
+			suggest_split = suggestion_text.split( "," );
+			suggest_split.forEach(
+				function (split_word) {
+					html_to_add +=
+					"<li><a href='#_' class='wpgc-suggestion'>" +
+					split_word +
+					"</a></li>";
+				}
+			);
+		} else if (suggestion_text.includes( "/" )) {
+			suggest_split = suggestion_text.split( "/" );
+			suggest_split.forEach(
+				function (split_word) {
+					html_to_add +=
+					"<li><a href='#_' class='wpgc-suggestion'>" +
+					split_word +
+					"</a></li>";
+				}
+			);
+		} else {
+			html_to_add +=
+			"<li><a href='#_' class='wpgc-suggestion'>" +
+			suggestion_text +
+			"</a></li>";
+		}
+	}
+
+	function wpgc_bind_dialog_actions() {
+		$( ".wpgc-dialog-dismiss" ).click(
+			function ( ev ) {
+				ev.preventDefault();
+				wpgc_dismiss_highlight();
+			}
+		);
+
+		$( ".wpgc-editor-ignore" ).click(
+			function ( ev ) {
+				ev.preventDefault();
+				wpgc_editor_spelling_request(
+					"wpgcx_editor_ignore_word",
+					$( this )
+				);
+			}
+		);
+
+		$( ".wpgc-editor-dictionary" ).click(
+			function ( ev ) {
+				ev.preventDefault();
+				wpgc_editor_spelling_request(
+					"wpgcx_editor_add_dictionary",
+					$( this )
+				);
+			}
+		);
+
+		$( ".wpgc-suggestion" ).click(
+			function () {
+				if ($( this ).html() == "DELETE") {
+					word_to_edit.html( "" );
+				} else {
+					word_to_edit.html( $( this ).html() );
+				}
+				word_to_edit.css( "background", "inherit" );
+				$( ".wpgc-dialog" ).css( "display", "none" );
+			}
+		);
+
+		$( ".wpgc-dialog a" ).hover(
+			function () {
+				$( this ).css( "background-color", "grey" );
+			},
+			function () {
+				$( this ).css( "background-color", "lightgrey" );
+			},
+		);
+	}
+
+	function wpgc_show_error_dialog( e, error_class, is_spelling, spelling_suggestion_text, suggestions ) {
+		html_to_add =
+		"<li class='wpgc-dialog-error-type'>" + error_class + "</li><hr>";
+
+		if (is_spelling) {
+			wpgc_append_suggestion_items( spelling_suggestion_text );
+			html_to_add +=
+			"<hr><li><a href='#_' class='wpgc-editor-ignore'>Ignore</a></li>";
+			html_to_add +=
+			"<li><a href='#_' class='wpgc-editor-dictionary'>Add to Dictionary</a></li>";
+		} else {
+			if (suggestions.length > 1) {
+				suggestions.forEach(
+					function (suggestion) {
+						if (word_check == suggestion[0]) {
+							wpgc_append_suggestion_items( suggestion[1] );
+						}
+					}
+				);
+			}
+			html_to_add +=
+			"<hr><li><a href='#_' class='wpgc-dialog-dismiss'>Dismiss</a></li>";
+		}
+
+		$( ".wpgc-dialog ul" ).html( html_to_add );
+		$( ".wpgc-dialog" ).css( "top", e.pageY + 200 );
+		$( ".wpgc-dialog" ).css( "left", e.pageX );
+		$( ".wpgc-dialog" ).css( "display", "block" );
+		wpgc_bind_dialog_actions();
+	}
+
 	function wpgc_set_listeners() {
 		window.setTimeout(
 			function () {
@@ -486,9 +621,11 @@
 
 				iframe.find( ".hiddenSpellError" ).click(
 					function (e) {
-						word_to_edit    = $( this );
-						word_check      = $( this ).html();
-						var error_class = $( this ).attr( "class" );
+						var $highlight  = $( this );
+						var is_spelling = $highlight.hasClass( "wpgc-spelling" );
+						word_to_edit    = $highlight;
+						word_check      = $highlight.html();
+						var error_class = $highlight.attr( "class" );
 						error_class     = error_class.split( " " )[1].split( "-" )[1];
 						if (error_class == "complex") {
 							error_class = "Complex Expression";
@@ -511,107 +648,58 @@
 						if (error_class == "contraction") {
 							error_class = "Contraction";
 						}
-						html_to_add =
-						"<li class='wpgc-dialog-error-type'>" + error_class + "</li><hr>";
 
-						if (suggestions.length > 1) {
-							suggestions.forEach(
-								function (suggestion) {
-									if (word_check == suggestion[0]) {
-										if (suggestion[1] != null) {
-											if (suggestion[1].includes( "," )) {
-												suggest_split = suggestion[1].split( "," );
-												suggest_split.forEach(
-													function (split_word) {
-														html_to_add +=
-														"<li><a href='#_' class='wpgc-suggestion'>" +
-														split_word +
-														"</a></li>";
-													}
-												);
-											} else if (suggestion[1].includes( "/" )) {
-												suggest_split = suggestion[1].split( "/" );
-												suggest_split.forEach(
-													function (split_word) {
-														html_to_add +=
-														"<li><a href='#_' class='wpgc-suggestion'>" +
-														split_word +
-														"</a></li>";
-													}
-												);
-											} else {
-												html_to_add +=
-												"<li><a href='#_' class='wpgc-suggestion'>" +
-												suggestion[1] +
-												"</a></li>";
-											}
-										}
+						if ( ! is_spelling) {
+							wpgc_show_error_dialog( e, error_class, false, "", suggestions );
+							return;
+						}
+
+						var cache_key = $.trim( $highlight.text() );
+						if ( Object.prototype.hasOwnProperty.call( wpgc_spelling_suggestion_cache, cache_key ) ) {
+							wpgc_show_error_dialog(
+								e,
+								"spelling",
+								true,
+								wpgc_spelling_suggestion_cache[ cache_key ],
+								suggestions
+							);
+							return;
+						}
+
+						var postId =
+							wpgcGrammarFramework.postId || $( "#post_ID" ).val() || 0;
+						$.post(
+							wpgcGrammarFramework.ajaxUrl,
+							{
+								action: "wpgcx_editor_spelling_suggestions",
+								nonce: wpgcGrammarFramework.editorSpellingNonce,
+								post_id: postId,
+								word: cache_key,
+							}
+						)
+							.done(
+								function ( response ) {
+									var suggestion_text = "";
+									if ( response && response.success && response.data ) {
+										suggestion_text = wpgc_decode_editor_text(
+											response.data.suggestions || ""
+										);
 									}
+									wpgc_spelling_suggestion_cache[ cache_key ] = suggestion_text;
+									wpgc_show_error_dialog(
+										e,
+										"spelling",
+										true,
+										suggestion_text,
+										suggestions
+									);
+								}
+							)
+							.fail(
+								function () {
+									wpgc_show_error_dialog( e, "spelling", true, "", suggestions );
 								}
 							);
-						}
-						if ( $( this ).hasClass( "wpgc-spelling" ) ) {
-							html_to_add +=
-							"<hr><li><a href='#_' class='wpgc-editor-ignore'>Ignore</a></li>";
-							html_to_add +=
-							"<li><a href='#_' class='wpgc-editor-dictionary'>Add to Dictionary</a></li>";
-						} else {
-							html_to_add +=
-							"<hr><li><a href='#_' class='wpgc-dialog-dismiss'>Dismiss</a></li>";
-						}
-
-						$( ".wpgc-dialog ul" ).html( html_to_add );
-						$( ".wpgc-dialog" ).css( "top", e.pageY + 200 );
-						$( ".wpgc-dialog" ).css( "left", e.pageX );
-						$( ".wpgc-dialog" ).css( "display", "block" );
-
-						$( ".wpgc-dialog-dismiss" ).click(
-							function ( ev ) {
-								ev.preventDefault();
-								wpgc_dismiss_highlight();
-							}
-						);
-
-						$( ".wpgc-editor-ignore" ).click(
-							function ( ev ) {
-								ev.preventDefault();
-								wpgc_editor_spelling_request(
-									"wpgcx_editor_ignore_word",
-									$( this )
-								);
-							}
-						);
-
-						$( ".wpgc-editor-dictionary" ).click(
-							function ( ev ) {
-								ev.preventDefault();
-								wpgc_editor_spelling_request(
-									"wpgcx_editor_add_dictionary",
-									$( this )
-								);
-							}
-						);
-
-						$( ".wpgc-suggestion" ).click(
-							function () {
-								if ($( this ).html() == "DELETE") {
-									word_to_edit.html( "" );
-								} else {
-									word_to_edit.html( $( this ).html() );
-								}
-								word_to_edit.css( "background", "inherit" );
-								$( ".wpgc-dialog" ).css( "display", "none" );
-							}
-						);
-
-						$( ".wpgc-dialog a" ).hover(
-							function () {
-								$( this ).css( "background-color", "grey" );
-							},
-							function () {
-								$( this ).css( "background-color", "lightgrey" );
-							},
-						);
 					}
 				);
 			},

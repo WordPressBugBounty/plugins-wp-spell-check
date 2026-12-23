@@ -35,7 +35,13 @@ const WPSCX_TAG  = 'Tag Slug';
 const WPSCX_PAGE = 'Page Slug';
 class Wpscx_Table extends WP_List_Table {
 
-
+	/**
+	 * Show Ignore this page on Spell Check Results only.
+	 *
+	 * @since 12.12
+	 * @var bool
+	 */
+	public $wpscx_show_ignore_page = false;
 
 	function __construct() {
 
@@ -295,7 +301,7 @@ class Wpscx_Table extends WP_List_Table {
 
 		return sprintf(
 			'%1$s<span style="background-color:#0096ff; float: left; margin: 3px 5px 0 -30px; display: block; width: 12px; height: 12px; border-radius: 16px; opacity: 1.0;"></span>%3$s',
-			stripslashes( stripslashes( $item['word'] ) ),
+			esc_html( stripslashes( stripslashes( $item['word'] ) ) ),
 			$item['ID'],
 			$this->row_actions( $actions )
 		);
@@ -378,6 +384,10 @@ class Wpscx_Table extends WP_List_Table {
 		$actions = array(
 			'View' => sprintf( $output ),
 		);
+
+		if ( ! empty( $this->wpscx_show_ignore_page ) && isset( $item['page_type'], $item['page_name'] ) && wpscx_results_row_is_page_or_post_title( $item['page_type'] ) ) {
+			$actions['Ignore this page'] = '<a href="#" class="wpsc-ignore-this-page" data-page-name="' . esc_attr( $item['page_name'] ) . '">' . esc_html__( 'Ignore this page', 'wp-spell-check' ) . '</a>';
+		}
 
 		return sprintf(
 			'%1$s <span style="color:silver"></span>%3$s',
@@ -479,7 +489,8 @@ class Wpscx_Table extends WP_List_Table {
 
 
 	function prepare_items( $scan_finished = false ) {
-		$start = round( microtime( true ), 5 );
+		$this->wpscx_show_ignore_page = true;
+		$start                        = round( microtime( true ), 5 );
 
 		global $wpdb;
 		global $wpscx_ent_included;
@@ -1023,12 +1034,15 @@ function wpscx_admin_render() {
 			'resumedScanType'     => $check_scan ? wpscx_get_option_value_by_name( 'last_scan_type' ) : '',
 			'autoClickEntireSite' => ( isset( $_GET['action'] ) && isset( $_GET['submit'] ) && 'check' === $_GET['action'] && 'Entire Site' === $_GET['submit'] && ! isset( $_GET['wpsc-trigger-scan'] ) ),
 			'nonces'              => array(
-				'wpsc_start_scan'      => wp_create_nonce( 'wpsc_start_scan' ),
-				'wpsc_scan'            => wp_create_nonce( 'wpsc_scan' ),
-				'wpsc_finish_scan'     => wp_create_nonce( 'wpsc_finish_scan' ),
-				'wpsc_display_results' => wp_create_nonce( 'wpsc_display_results' ),
-				'wpsc_get_stats'       => wp_create_nonce( 'wpsc_get_stats' ),
+				'wpsc_start_scan'        => wp_create_nonce( 'wpsc_start_scan' ),
+				'wpsc_scan'              => wp_create_nonce( 'wpsc_scan' ),
+				'wpsc_finish_scan'       => wp_create_nonce( 'wpsc_finish_scan' ),
+				'wpsc_display_results'   => wp_create_nonce( 'wpsc_display_results' ),
+				'wpsc_get_stats'         => wp_create_nonce( 'wpsc_get_stats' ),
+				'wpsc_ignore_this_page'  => wp_create_nonce( 'wpsc_ignore_this_page' ),
 			),
+			/* translators: %s: page or post title. */
+			'ignorePageAddedMessage' => __( 'This page was added to the ignore list: %s', 'wp-spell-check' ),
 			'loadingGif'          => wpsc_get_loading_spinner_url(),
 			'version'             => $wpsc_version,
 		)
@@ -1056,6 +1070,9 @@ function wpscx_admin_render() {
 		<p><?php esc_html_e( 'This will find all matching errors on your scan list and apply this fix to them.', 'wp-spell-check' ); ?></p>
 		<p class="wpsc-mass-edit-confirm-backup"><?php esc_html_e( 'Make sure you have backed up your website so you can always revert back.', 'wp-spell-check' ); ?></p>
 		<p><?php esc_html_e( 'Continue?', 'wp-spell-check' ); ?></p>
+	</div>
+	<div id="wpsc-ignore-page-confirm" title="<?php echo esc_attr__( 'Ignore this page?', 'wp-spell-check' ); ?>" style="display: none;">
+		<p><?php esc_html_e( 'This will add this page to the ignore list and it will not be scanned anymore. Are you sure?', 'wp-spell-check' ); ?></p>
 	</div>
 	<div class="wrap wpsc-table wpsc-page-spell">
 		<h2><a href="admin.php?page=wp-spellcheck.php"><img
@@ -1570,12 +1587,15 @@ function wpscx_admin_render_single( $wpsc_data, $page_id ) {
 			'checkScan'           => false,
 			'autoClickEntireSite' => false,
 			'nonces'              => array(
-				'wpsc_start_scan'      => wp_create_nonce( 'wpsc_start_scan' ),
-				'wpsc_scan'            => wp_create_nonce( 'wpsc_scan' ),
-				'wpsc_finish_scan'     => wp_create_nonce( 'wpsc_finish_scan' ),
-				'wpsc_display_results' => wp_create_nonce( 'wpsc_display_results' ),
-				'wpsc_get_stats'       => wp_create_nonce( 'wpsc_get_stats' ),
+				'wpsc_start_scan'        => wp_create_nonce( 'wpsc_start_scan' ),
+				'wpsc_scan'              => wp_create_nonce( 'wpsc_scan' ),
+				'wpsc_finish_scan'       => wp_create_nonce( 'wpsc_finish_scan' ),
+				'wpsc_display_results'   => wp_create_nonce( 'wpsc_display_results' ),
+				'wpsc_get_stats'         => wp_create_nonce( 'wpsc_get_stats' ),
+				'wpsc_ignore_this_page'  => wp_create_nonce( 'wpsc_ignore_this_page' ),
 			),
+			/* translators: %s: page or post title. */
+			'ignorePageAddedMessage' => __( 'This page was added to the ignore list: %s', 'wp-spell-check' ),
 			'loadingGif'          => wpsc_get_loading_spinner_url(),
 			'version'             => $wpsc_version,
 		)
@@ -1594,6 +1614,9 @@ function wpscx_admin_render_single( $wpsc_data, $page_id ) {
 		<p><?php esc_html_e( 'This will find all matching errors on your scan list and apply this fix to them.', 'wp-spell-check' ); ?></p>
 		<p class="wpsc-mass-edit-confirm-backup"><?php esc_html_e( 'Make sure you have backed up your website so you can always revert back.', 'wp-spell-check' ); ?></p>
 		<p><?php esc_html_e( 'Continue?', 'wp-spell-check' ); ?></p>
+	</div>
+	<div id="wpsc-ignore-page-confirm" title="<?php echo esc_attr__( 'Ignore this page?', 'wp-spell-check' ); ?>" style="display: none;">
+		<p><?php esc_html_e( 'This will add this page to the ignore list and it will not be scanned anymore. Are you sure?', 'wp-spell-check' ); ?></p>
 	</div>
 	<div class="wrap wpsc-table wpsc-page-spell">
 		<?php if ( ( '' !== $message || '' !== $ignore_message[0] || '' !== $dict_message[0] || '' !== $mass_edit_message ) && 'empty' !== $_GET['wpsc-scan-tab'] ) { ?>

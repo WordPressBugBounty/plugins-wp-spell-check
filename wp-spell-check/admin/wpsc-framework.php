@@ -13,6 +13,189 @@ define( 'WPSCX_DEBUG_LOGGING_ENABLED', false );
 // ============================================================================
 
 /**
+ * Normalize a post title or ignore-list keyword for matching.
+ * Decodes HTML entities so "&amp;" and "&" are treated as the same title.
+ *
+ * @since 12.12
+ * @param string $text Title or ignore keyword.
+ * @return string
+ */
+function wpscx_normalize_ignore_title( $text ) {
+	return strtoupper( trim( wp_specialchars_decode( (string) $text, ENT_QUOTES ) ) );
+}
+
+/**
+ * True when a Spell Check Results row Page column shows a page or post title.
+ *
+ * @since 12.12
+ * @param string $page_type Results page_type label.
+ * @return bool
+ */
+function wpscx_results_row_is_page_or_post_title( $page_type ) {
+	$page_type = (string) $page_type;
+	$core      = array(
+		'Page Content',
+		'Page Excerpt',
+		'Page Title',
+		'Page Slug',
+		'Page Custom Field',
+		'Post Content',
+		'Post Excerpt',
+		'Post Title',
+		'Post Slug',
+		'Post Custom Field',
+		'SEO Page Title',
+		'SEO Page Description',
+		'SEO Post Title',
+		'SEO Post Description',
+		'SEO Page Title & Description',
+		'SEO Post Title & Description',
+		'Yoast SEO Page Title',
+		'Yoast SEO Page Description',
+		'Yoast SEO Post Title',
+		'Yoast SEO Post Description',
+		'All in One SEO Page Title',
+		'All in One SEO Page Description',
+		'All in One SEO Post Title',
+		'All in One SEO Post Description',
+		'SEO Title',
+		'SEO Description',
+		'All in One SEO Focus Keyphrase',
+	);
+	if ( in_array( $page_type, $core, true ) ) {
+		return true;
+	}
+	if ( function_exists( 'wpscx_seedprod_page_types' ) && in_array( $page_type, array_values( wpscx_seedprod_page_types() ), true ) ) {
+		return true;
+	}
+	if ( function_exists( 'wpscx_yoast_page_type_to_postmeta_key' ) && null !== wpscx_yoast_page_type_to_postmeta_key( $page_type ) ) {
+		return true;
+	}
+	if ( function_exists( 'wpscx_rank_math_page_type_to_postmeta_key' ) && null !== wpscx_rank_math_page_type_to_postmeta_key( $page_type ) ) {
+		return true;
+	}
+	if ( function_exists( 'wpscx_aioseo_page_type_to_postmeta_key' ) && null !== wpscx_aioseo_page_type_to_postmeta_key( $page_type ) ) {
+		return true;
+	}
+	return false;
+}
+
+/**
+ * Append a page/post title to the Options ignore list if it is not already present.
+ * Does not clear existing ignore rows. Duplicate match uses the same rules as scans.
+ *
+ * @since 12.12
+ * @param string $page_name Title as shown on Results.
+ * @return bool True when the title is on the list after this call.
+ */
+function wpscx_add_page_title_to_ignore_list( $page_name ) {
+	global $wpdb;
+
+	$page_name = sanitize_text_field( (string) $page_name );
+	if ( '' === $page_name ) {
+		return false;
+	}
+
+	$ignore_table = $wpdb->prefix . 'spellcheck_ignore';
+	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: $wpdb->prefix + hardcoded 'spellcheck_ignore'.
+	$existing     = $wpdb->get_results( $wpdb->prepare( 'SELECT keyword FROM ' . $ignore_table . ' WHERE type = %s', 'page' ) );
+	$needle       = wpscx_normalize_ignore_title( $page_name );
+
+	if ( is_array( $existing ) ) {
+		foreach ( $existing as $row ) {
+			if ( isset( $row->keyword ) && $needle === wpscx_normalize_ignore_title( $row->keyword ) ) {
+				return true;
+			}
+		}
+	}
+
+	$inserted = $wpdb->insert(
+		$ignore_table,
+		array(
+			'keyword' => $page_name,
+			'type'    => 'page',
+		),
+		array( '%s', '%s' )
+	);
+
+	return false !== $inserted;
+}
+
+/**
+ * Delete Spell Check result rows whose page title matches the ignored title.
+ * Uses the same title match as scans so "&amp;" and "&" count as the same page.
+ *
+ * @since 12.12
+ * @param string $page_name Title as shown on Results.
+ * @return bool True when matching rows were removed or none were found.
+ */
+function wpscx_delete_results_for_page_title( $page_name ) {
+	global $wpdb;
+
+	$page_name = sanitize_text_field( (string) $page_name );
+	if ( '' === $page_name ) {
+		return false;
+	}
+
+	$table_name = $wpdb->prefix . 'spellcheck_words';
+	$needle     = wpscx_normalize_ignore_title( $page_name );
+	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: $wpdb->prefix + hardcoded 'spellcheck_words'.
+	$stored     = $wpdb->get_results( 'SELECT DISTINCT page_name FROM ' . $table_name );
+
+	if ( ! is_array( $stored ) ) {
+		return false;
+	}
+
+	foreach ( $stored as $row ) {
+		if ( ! isset( $row->page_name ) || $needle !== wpscx_normalize_ignore_title( $row->page_name ) ) {
+			continue;
+		}
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table name is safe: $wpdb->prefix + hardcoded 'spellcheck_words'.
+		$deleted = $wpdb->query( $wpdb->prepare( 'DELETE FROM ' . $table_name . ' WHERE page_name = %s', $row->page_name ) );
+		if ( false === $deleted ) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+/**
+ * Pro scan requires base helpers added in 12.12.1.
+ *
+ * @since 12.12.1
+ * @return bool
+ */
+function wpscx_scan_pro_helpers_ready() {
+	return function_exists( 'wpscx_normalize_ignore_title' ) && function_exists( 'wpscx_spellcheck_post_title_is_ignored' );
+}
+
+/**
+ * Returns true when post_title matches ignore list (same rules as scanner).
+ *
+ * @param string $post_title Post title.
+ * @param array  $ignore_rows Rows from spellcheck_ignore.
+ * @param array  $context Optional post context (unused).
+ * @return bool
+ */
+function wpscx_spellcheck_post_title_is_ignored( $post_title, $ignore_rows, $context = array() ) {
+	unset( $context );
+	$title_cmp = wpscx_normalize_ignore_title( $post_title );
+	if ( ! is_array( $ignore_rows ) ) {
+		return false;
+	}
+	foreach ( $ignore_rows as $ignore_check ) {
+		if ( ! isset( $ignore_check->keyword ) ) {
+			continue;
+		}
+		if ( $title_cmp === wpscx_normalize_ignore_title( $ignore_check->keyword ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
  * Check if a path is writable using WP_Filesystem API.
  * Used for debug log directory checks to satisfy WordPress coding standards.
  *

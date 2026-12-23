@@ -1359,15 +1359,17 @@ td {
 .ui-dialog.wpsc-mass-edit-confirm-dialog .ui-dialog-titlebar-close {
   min-width: 32px;
   width: 32px;
-  height: 32px;
+  height: 32px !important;
   margin-top: -16px;
   right: 0.5em;
-  padding: 0;
+  padding: 0 !important;
   border: none !important;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.2) !important;
-  overflow: hidden;
+  overflow: visible;
   box-sizing: border-box;
+  font-size: 0;
+  line-height: 0;
   cursor: pointer;
 }
 .ui-dialog.wpsc-mass-edit-confirm-dialog .ui-dialog-titlebar-close:hover,
@@ -1377,18 +1379,30 @@ td {
 .ui-dialog.wpsc-mass-edit-confirm-dialog .ui-dialog-titlebar-close .ui-button-text,
 .ui-dialog.wpsc-mass-edit-confirm-dialog .ui-dialog-titlebar-close .ui-icon {
   display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
 }
 .ui-dialog.wpsc-mass-edit-confirm-dialog .ui-dialog-titlebar-close::before {
   content: "\00d7";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   display: block;
   color: #fff;
   font-size: 24px;
   font-weight: 400;
-  line-height: 30px;
+  line-height: 1;
   text-align: center;
   text-indent: 0;
 }
 .ui-dialog.wpsc-mass-edit-confirm-dialog .ui-dialog-content {
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: none;
+  float: none;
+  clear: both;
   padding: 1.25em 1.5em;
   line-height: 1.5;
   font-weight: 700;
@@ -1396,6 +1410,8 @@ td {
 }
 .ui-dialog.wpsc-mass-edit-confirm-dialog .ui-dialog-content p {
   margin: 0 0 0.75em;
+  max-width: 100%;
+  float: none;
   color: inherit;
   font-weight: inherit;
 }
@@ -1417,10 +1433,13 @@ td {
 .ui-dialog.wpsc-mass-edit-confirm-dialog .ui-dialog-buttonpane button {
   margin: 0;
   min-width: 100px;
+  height: auto !important;
+  min-height: 0;
   padding: 10px 28px;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
+  box-sizing: border-box;
   border: none !important;
   border-radius: var(--wpsc-btn-radius-modern);
   box-shadow: var(--wpsc-btn-shadow);
@@ -1439,6 +1458,14 @@ td {
 }
 .ui-dialog.wpsc-mass-edit-confirm-dialog .ui-dialog-buttonpane button:last-child:hover {
   background: var(--wpsc-btn-uninstall-bg-hover) !important;
+}
+.ui-dialog.wpsc-ignore-page-confirm-dialog .ui-dialog-titlebar {
+  background: #f0a020;
+  border-color: #d48b12;
+}
+.ui-dialog.wpsc-ignore-page-confirm-dialog .ui-dialog-content {
+  padding-top: 2em;
+  padding-bottom: 2em;
 }
 
 /* Dialog element */

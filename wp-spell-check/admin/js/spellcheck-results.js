@@ -89,6 +89,78 @@
 		initPaginationButtons();
 		initScanButtons();
 		initMouseoverInteractions();
+		initIgnoreThisPage();
+	}
+
+	/**
+	 * Add the shown page/post title to the Options ignore list.
+	 *
+	 * @since 12.12
+	 */
+	function initIgnoreThisPage() {
+		$( document )
+		.off( "click.wpscIgnoreThisPage" )
+		.on(
+			"click.wpscIgnoreThisPage",
+			".wpsc-ignore-this-page",
+			function ( event ) {
+				event.preventDefault();
+
+				var pageName = $( this ).attr( "data-page-name" ) || "";
+				var ajaxUrl  =
+				typeof wpscResultsPage !== "undefined" && wpscResultsPage.ajaxUrl
+				? wpscResultsPage.ajaxUrl
+				: "";
+				var nonce    =
+				typeof wpscResultsPage !== "undefined" &&
+				wpscResultsPage.nonces &&
+				wpscResultsPage.nonces.wpsc_ignore_this_page
+				? wpscResultsPage.nonces.wpsc_ignore_this_page
+				: "";
+
+				if ( ! pageName || ! ajaxUrl || ! nonce) {
+					return;
+				}
+
+				$( "#wpsc-ignore-page-confirm" ).dialog(
+					{
+						resizable: false,
+						height: "auto",
+						width: 460,
+						modal: true,
+						dialogClass: "wpsc-mass-edit-confirm-dialog wpsc-ignore-page-confirm-dialog",
+						buttons: {
+							Proceed: function () {
+								$( this ).dialog( "close" );
+								$.ajax(
+									{
+										url: ajaxUrl,
+										type: "POST",
+										dataType: "json",
+										data: {
+											action: "wpscx_ignore_this_page",
+											nonce: nonce,
+											page_name: pageName,
+										},
+									}
+								).done(
+									function ( response ) {
+										if ( ! response || ! response.success) {
+											return;
+										}
+
+										window.location.reload();
+									}
+								);
+							},
+							Cancel: function () {
+								$( this ).dialog( "close" );
+							},
+						},
+					}
+				);
+			}
+		);
 	}
 
 	/**
@@ -553,7 +625,6 @@
 			action: "results_sc",
 			nonce: wpscx__spell_ajax_object.wpsc_scan_nonce,
 		};
-
 		$.ajax(
 			{
 				url: wpscx__spell_ajax_object.ajax_url,
